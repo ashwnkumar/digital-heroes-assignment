@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import {
+  ArrowRight,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -99,6 +100,7 @@ export function DesignerWorkspace({
   const [artworkName, setArtworkName] = useState(`${product.name} design`);
   const [isUploadingArtwork, setIsUploadingArtwork] = useState(false);
   const [isSavingDesign, setIsSavingDesign] = useState(false);
+  const [isStartingCheckout, setIsStartingCheckout] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const artworkInputRef = useRef<HTMLInputElement>(null);
   const artworkPreviewUrlRef = useRef<string | null>(null);
@@ -373,7 +375,7 @@ export function DesignerWorkspace({
     }
   };
 
-  const saveDesign = async () => {
+  const saveDesign = async (continueToCheckout = false) => {
     setMessage(null);
     setAuthRequired(false);
     const name = artworkName.trim();
@@ -383,6 +385,7 @@ export function DesignerWorkspace({
     }
 
     setIsSavingDesign(true);
+    setIsStartingCheckout(continueToCheckout);
     const uploadedImagePaths: string[] = [];
     try {
       const supabase = createClient();
@@ -462,46 +465,86 @@ export function DesignerWorkspace({
         });
       }
 
-      const { error: saveError } = await supabase.from("saved_designs").insert({
-        user_id: user.id,
-        product_id: product.id,
-        template_id: template.id,
-        name,
-        configuration: {
-          width_mm: initialConfig.widthMm,
-          height_mm: initialConfig.heightMm,
-          orientation:
-            initialConfig.widthMm === initialConfig.heightMm
-              ? "square"
-              : initialConfig.widthMm > initialConfig.heightMm
-                ? "landscape"
-                : "portrait",
-          quantity: initialConfig.quantity,
-          material_id: initialConfig.materialId,
-        },
-        design_state: {
-          textElements: elements,
-          imageElements: savedImages,
-          csvMapping,
-        },
-        uploaded_artwork_path: uploadedArtwork?.path ?? null,
-        uploaded_artwork_type: uploadedArtwork?.format ?? null,
-        preview_url: null,
-        readiness_score: getDesignerReadinessScore(elements),
-      });
+      const { data: savedDesign, error: saveError } = await supabase
+        .from("saved_designs")
+        .insert({
+          user_id: user.id,
+          product_id: product.id,
+          template_id: template.id,
+          name,
+          configuration: {
+            width_mm: initialConfig.widthMm,
+            height_mm: initialConfig.heightMm,
+            orientation:
+              initialConfig.widthMm === initialConfig.heightMm
+                ? "square"
+                : initialConfig.widthMm > initialConfig.heightMm
+                  ? "landscape"
+                  : "portrait",
+            quantity: initialConfig.quantity,
+            material_id: initialConfig.materialId,
+          },
+          design_state: {
+            textElements: elements,
+            imageElements: savedImages,
+            csvMapping,
+          },
+          uploaded_artwork_path: uploadedArtwork?.path ?? null,
+          uploaded_artwork_type: uploadedArtwork?.format ?? null,
+          preview_url: null,
+          readiness_score: getDesignerReadinessScore(elements),
+        })
+        .select("id")
+        .single();
 
-      if (saveError) {
+      if (saveError || !savedDesign) {
         const cleanupError = await removeUploadedFiles(supabase, uploadedImagePaths);
         setMessage(
           cleanupError
-            ? `Could not save the design: ${saveError.message}. Temporary image uploads could not be cleaned up: ${cleanupError.message}`
-            : `Could not save the design: ${saveError.message}`
+            ? `Could not save the design: ${saveError?.message ?? "No saved design was returned"}. Temporary image uploads could not be cleaned up: ${cleanupError.message}`
+            : `Could not save the design: ${saveError?.message ?? "No saved design was returned"}`
         );
         return;
       }
 
       setImageStoragePaths((current) => ({ ...current, ...newImageStoragePaths }));
-      setMessage("Design saved to your account.");
+      if (!continueToCheckout) {
+        setMessage("Design saved to your account.");
+        return;
+      }
+
+      let checkoutResponse: Response;
+      try {
+        checkoutResponse = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ savedDesignId: savedDesign.id }),
+        });
+      } catch (error) {
+        console.error("Could not request Stripe checkout", error);
+        setMessage("Design saved, but checkout could not be started. Check your connection and try again.");
+        return;
+      }
+
+      let checkoutResult: unknown;
+      try {
+        checkoutResult = await checkoutResponse.json();
+      } catch (error) {
+        console.error("Stripe checkout returned an invalid response", error);
+        setMessage("Design saved, but checkout returned an invalid response. Try again.");
+        return;
+      }
+
+      if (!checkoutResponse.ok || !isCheckoutRedirect(checkoutResult)) {
+        setMessage(
+          `Design saved, but checkout could not be started: ${
+            getCheckoutError(checkoutResult) ?? "Please try again."
+          }`
+        );
+        return;
+      }
+
+      window.location.assign(checkoutResult.url);
     } catch (error) {
       console.error("Design save failed", error);
       setMessage(
@@ -511,6 +554,7 @@ export function DesignerWorkspace({
       );
     } finally {
       setIsSavingDesign(false);
+      setIsStartingCheckout(false);
     }
   };
 
@@ -1052,6 +1096,18 @@ export function DesignerWorkspace({
               <Save className="mr-1.5 size-4" />
               {isSavingDesign ? "Saving design…" : "Save design"}
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full"
+              disabled={isSavingDesign || isUploadingArtwork}
+              onClick={() => void saveDesign(true)}
+            >
+              <ArrowRight className="mr-1.5 size-4" />
+              {isStartingCheckout
+                ? "Saving and opening checkout…"
+                : "Save & continue to checkout"}
+            </Button>
           </section>
 
           <section className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -1078,6 +1134,27 @@ export function DesignerWorkspace({
       </div>
     </div>
   );
+}
+
+function isCheckoutRedirect(value: unknown): value is { url: string } {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "url" in value &&
+    typeof value.url === "string"
+  );
+}
+
+function getCheckoutError(value: unknown): string | null {
+  if (
+    value &&
+    typeof value === "object" &&
+    "error" in value &&
+    typeof value.error === "string"
+  ) {
+    return value.error;
+  }
+  return null;
 }
 
 function measureTextWidthMm(text: string, fontFamily: string, fontSizePt: number): number {

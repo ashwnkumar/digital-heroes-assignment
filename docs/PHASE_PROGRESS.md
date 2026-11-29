@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-29  
-**Current Status:** **Phase 3 Save Verified** · India POC localization implemented · Phase 4 WIP preserved in a Git stash
+**Current Status:** **Phase 3 Save Verified** · India POC localization committed · **Phase 4 checkout/webhook implementation in progress**
 
 ---
 
@@ -37,6 +37,7 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
    - `react` / `react-dom`: `19.3.0`
    - `tailwindcss`: `4.3.3` + `@tailwindcss/turbopack`: `4.3.3`
    - `@supabase/supabase-js` + `@supabase/ssr`
+   - Stripe server SDK for test-mode Checkout and signed webhooks
    - `shadcn`: `4.23.1` (`radix-nova` style, `radix-ui`, `lucide-react`, `sonner`, `next-themes`)
    - Phase 3 canvas/data tools: `konva`, `react-konva`, and `papaparse`
 2. **Next.js 16 `proxy.ts` (NOT `middleware.ts`):**
@@ -76,7 +77,8 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 - `supabase/migrations/0002_artwork_storage_limits.sql` — applies private artwork bucket MIME and 25 MB file-size limits; run after `0001`.
 - `supabase/migrations/0003_backfill_auth_profiles.sql` — ensures the auth-user profile trigger exists and creates missing customer profiles for existing Auth users; safe to rerun.
 - `supabase/migrations/0004_india_market_localization.sql` — renames VAT fields to GST, changes new-order currency to INR, adds the ₹99 POC shipping amount, and updates seeded catalog prices. Run after `0003`.
-- Apply migrations `0001`–`0004` before running `supabase/seed.sql`.
+- `supabase/migrations/0005_inr_checkout.sql` — restricts customer-side order writes and adds service-role-only, transactional order creation/payment-finalization functions. Run after `0004`. Existing proof-response policies remain unchanged until their replacement API is implemented.
+- Apply migrations `0001`–`0005` before testing checkout; run `supabase/seed.sql` after `0004` when loading or refreshing the demo catalogue.
 
 ---
 
@@ -139,16 +141,17 @@ Goal: In-browser artwork creation locked to printable zones + per-placeholder fi
 - [x] Test fitting and designer geometry; browser-verify drag, CSV row preview, and guest sign-in guards
 - [x] Apply `0003_backfill_auth_profiles.sql` and verify authenticated saved-design persistence in Supabase (user confirmed the saved row)
 - [ ] Confirm `0002_artwork_storage_limits.sql` is applied and verify authenticated private finished-art upload
-- [ ] Run a clean `npx tsc --noEmit` and `npm run build`
+- [x] Run a clean `npx tsc --noEmit` and `npm run build`
 
 ---
 
-### Phase 4: Checkout, Proof Versioning & Server-Side Print Engine — **PENDING**
+### Phase 4: Checkout, Proof Versioning & Server-Side Print Engine — **IN PROGRESS · CHECKOUT SLICE**
 
 Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 300 DPI print output + CSV merge.
 
-- [ ] Integrate India-domestic Stripe Checkout in INR with server-side price/GST recomputation via `src/lib/pricing.ts`, an India address (state/PIN code), the ₹99 demo shipping line, and webhook handler (`/api/webhooks/stripe`). The shipping price and HSN-based tax treatment must be reviewed before production.
-- [ ] On payment capture: create INR `orders` (`ORDER` → `PROOF`), `order_items`, Xero-ready GST invoice payload, and Proof `v1` (`pending_review`) + `proof_approval_logs` entry
+- [x] Add server-side quote validation/recomputation and a **Save & continue to checkout** path using India-only Stripe Checkout, INR amounts, India address collection, and the ₹99 demo shipping line (`src/lib/checkout.ts`, `/api/checkout`). Stripe amounts are converted to paise from the server quote.
+- [x] Add signed Stripe webhook handling and transactional, idempotent payment completion: persist INR orders/items, shipping address, Xero payload with GST mapping flagged for configuration, and Proof `v1` plus its creation log (`/api/webhooks/stripe`, `0005_inr_checkout.sql`).
+- [x] Apply `0005_inr_checkout.sql`, configure Stripe test keys/webhook secret, and verify a successful test-mode payment plus its persisted order/proof records in Supabase (user-confirmed).
 - [ ] Build Proof Review & Versioning flow:
   - Customer can **Approve** (`approved`) or **Request Changes** (`changes_requested` + notes)
   - Admin/designer can issue `v2`, `v3`, ...
@@ -195,8 +198,8 @@ Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 ## 5. How the Next Agent Should Resume
 
 1. Read `AGENTS.md`, `DECISIONS.md`, and this file (`docs/PHASE_PROGRESS.md`).
-2. Check if `.env.local` exists and whether migrations `0001`–`0004` + `seed.sql` have been applied to the user's Supabase project.
+2. Check if `.env.local` exists and whether migrations `0001`–`0005` + `seed.sql` have been applied to the user's Supabase project.
 3. Finish Phase 3 verification with a signed-in test account: upload a supported file, confirm private ownership in Storage, save a design, and verify its `saved_designs` row.
-4. The Phase 4 WIP is preserved in the stash named `WIP Phase 4 before India localization`; restore it only after the India localization commit is pushed, then reconcile its migration numbering with `0004_india_market_localization.sql`.
+4. The old Phase 4 stash is preserved as reference only; its checkout/webhook routes, helper, test, and migration are zero-byte scaffolds. Do not apply it wholesale. Continue from the current branch and keep new Phase 4 migrations numbered after `0004_india_market_localization.sql`.
 5. Before production, replace demo INR prices, GST rates, flat shipping, and Xero tax mapping with approved business/tax/courier settings.
 6. After completing each phase, run `npx tsc --noEmit`, `npm run lint`, and `npm run build`, update this file (`docs/PHASE_PROGRESS.md`), and share clear verification steps with the user.
