@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-30  
-**Current Status:** **Phase 5 implementation complete on `phase-5-dashboard-admin`; manual environment QA remains.** Phase 4 end-to-end flow was user-verified. Remote reset/reseed and GBP Stripe test payment were user-confirmed. Phase 3 private-upload verification remains open. Reported UX polish is tracked below and intentionally deferred until all phases are complete.
+**Current Status:** **Phase 6 local automated QA and handoff documentation are complete; connected-environment QA and account-owner deployment remain.** Phase 5 is pushed to `origin/phase-5-dashboard-admin` but not merged to `main`. Phase 3 private-upload verification remains open. Reported UX polish remains intentionally deferred until all phases are complete.
 
 ---
 
@@ -191,13 +191,15 @@ Goal: Complete all 6 Customer Dashboard modules (PRD §10) and all 6 Admin Conso
 
 ---
 
-### Phase 6: QA, Verification, Documentation & Final Deploy — **PENDING**
+### Phase 6: QA, Verification, Documentation & Final Deploy — **IN PROGRESS · LOCAL CHECKS PASSED**
 
 Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 
-- [ ] Verify every §16 checklist item end-to-end (signup/login, RBAC isolation, live pricing & volume discounts, designer constraints, proof versioning & approval gate, server print/CSV output, reorder flow, admin pipeline, mobile & desktop responsiveness, edge cases)
-- [ ] Write comprehensive `README.md` with setup, schema documentation, architecture overview, and test Customer/Admin credentials
-- [ ] Deploy to the **new Vercel account**, configure all production env vars + Stripe webhook endpoint, and smoke-test the live URL
+- [x] Run local automated QA: 48 unit tests pass; TypeScript and ESLint pass; production build passes with `next build --webpack`.
+- [x] Replace starter README with project setup, environment, schema, architecture, account, testing, and deployment guidance. Test account creation is documented; passwords are intentionally kept out of Git.
+- [x] Prepare `docs/PHASE6_QA_CHECKLIST.md` and `docs/PHASE6_DEPLOYMENT_CHECKLIST.md` for the remaining manual checks and account-owner tasks.
+- [ ] Complete connected-environment PRD §16 checks (signup/login, RBAC isolation, live pricing, designer constraints, private uploads, proofs/approval, server print/CSV output, reorder, admin pipeline, mobile/desktop, edge cases).
+- [ ] Deploy the approved code branch to the **new Vercel account** with the **new dedicated Supabase project**, configure environment variables and Stripe webhook, then smoke-test the live URL. Account/project creation and production credentials are user-owned tasks.
 
 ---
 

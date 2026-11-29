@@ -28,4 +28,4 @@ Use the connected Supabase test project and Stripe test mode. Sign in with a nor
 
 ## Expected local checks
 
-TypeScript (`tsc --noEmit`) and ESLint were run for this implementation. No production build was run while the development server was using `.next`; perform the full production build during Phase 6 QA after stopping the development server.
+TypeScript and ESLint pass for this implementation. The production build result is recorded in [`PHASE6_QA_CHECKLIST.md`](PHASE6_QA_CHECKLIST.md); the build command uses Webpack for a repeatable Windows build. Do not run the production build concurrently with a development server using `.next`.

@@ -1,68 +1,146 @@
 # Digital Heroes
 
-## Supabase migrations
+Digital Heroes is a Level 2 web-to-print assessment project. It provides a GBP storefront for six print divisions, a constrained browser designer, Stripe test checkout, customer proof review, and an admin production workflow.
 
-The Supabase CLI is a project development dependency. Install it with the rest of the project using `npm install`.
+## Project status
 
-For the disposable local database, start Docker Desktop, then run:
+- Phase 5 customer and admin features are implemented on branch `phase-5-dashboard-admin`.
+- Phase 6 QA and deployment are in progress. See [`docs/PHASE_PROGRESS.md`](docs/PHASE_PROGRESS.md), [`docs/PHASE6_QA_CHECKLIST.md`](docs/PHASE6_QA_CHECKLIST.md), [`docs/PHASE6_DEPLOYMENT_CHECKLIST.md`](docs/PHASE6_DEPLOYMENT_CHECKLIST.md), and the Phase 4/5 manual test guides.
+- Use Stripe test mode for this assessment. Catalog prices are illustrative; validate the company-approved prices, VAT treatment, and Xero account/tax mapping before any real transactions.
+- Reported UX polish items are intentionally deferred until all phases are complete and are tracked in the phase progress document.
 
-```powershell
-npm run db:reset:local
-```
+## Requirements
 
-This recreates only the local Supabase database, applies every migration in `supabase/migrations`, and runs `supabase/seed.sql`.
+- Node.js 20.9 or newer (the installed Next.js package declares `>=20.9.0`).
+- npm.
+- A Supabase project. For the assessment/deployment, create a dedicated project and account as required by the PRD; do not reuse a personal or unrelated project.
+- Stripe test-mode credentials and the Stripe CLI for local checkout webhook testing.
+- Optional Resend account and verified sender for email delivery. Without these settings, email events are recorded in `email_logs` with `logged_fallback` status.
 
-To deploy migrations to a hosted project, authenticate and link this checkout once:
+## Local setup
+
+1. Install packages:
+
+   ```powershell
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env.local` and fill in the Supabase values and local app URL. Add Stripe test keys to exercise checkout. Keep `.env.local` and all secrets out of Git.
+
+3. Link the Supabase CLI to the dedicated project and apply the complete migration chain plus seed catalog. See [Database setup](#database-setup).
+
+4. Start the app:
+
+   ```powershell
+   npm run dev
+   ```
+
+   Open `http://localhost:3000`.
+
+### Environment variables
+
+| Variable | Purpose | Required |
+| --- | --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Canonical app origin; `http://localhost:3000` locally | Yes |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Yes |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable/anon key used by the browser and SSR client | Yes |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side admin/database/storage access; keep secret | Yes for checkout, webhooks, admin tools, and production output |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe test publishable key; reserved for browser-side Stripe integrations | Not currently read by the hosted Checkout redirect flow |
+| `STRIPE_SECRET_KEY` | Stripe test secret key; keep secret | Checkout and webhook |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret from the local Stripe listener or hosted webhook | Checkout and webhook |
+| `RESEND_API_KEY` | Resend API key; keep secret | Optional |
+| `EMAIL_FROM` | Verified sender address for Resend | Optional when email fallback is acceptable |
+
+The server also accepts `SUPABASE_SECRET_KEY` as an alternative service credential in checkout/admin code. Prefer the service-role key expected by the current setup. Never expose either key to a client component or commit it.
+
+## Database setup
+
+The Supabase schema is versioned in `supabase/migrations/`. The historical migration chain includes the earlier INR/VAT localization and the forward migration that restores the intended GBP/VAT setup. Apply migrations in order; do not skip `0007_gbp_vat_checkout.sql`.
+
+For a new, dedicated assessment/demo project:
 
 ```powershell
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
+npm run db:push:dry-run
+npm run db:push:with-seed
 ```
 
-The link command will ask for the hosted database password. Then preview and apply migrations with:
+`db:push:with-seed` applies unapplied migrations and loads the six demo divisions, products, templates, and gallery entries. Routine migrations can use `npm run db:push:remote`; that does not refresh the seed catalog.
+
+The seed catalog contains illustrative assessment values. Supabase recommends not loading seed data into a production database; for a real production catalog, use the migration-only push and load company-approved catalog data through a separately reviewed process.
+
+`npm run db:reset:remote` is destructive: it drops user-created objects in the linked remote database, replays migrations, and seeds data. Use it only for the explicitly disposable test project after checking the CLI target. Never use it for the deployment database.
+
+Core schema:
+
+- `profiles`, `organizations`: customer/admin accounts and organization billing context.
+- `divisions`, `products`, `templates`, `gallery_items`: storefront catalog and design templates.
+- `saved_designs`: reusable product configuration, canvas state, artwork references, CSV reference, and readiness score.
+- `orders`, `order_items`: payment, GBP/VAT totals, configuration snapshot, and production source data.
+- `proof_versions`, `proof_approval_logs`: customer proof decisions, version history, and audit trail.
+- `production_files`: generated PDF/PNG/ZIP metadata and approval-gated download state.
+- `email_logs`: Resend delivery state or local fallback audit events.
+
+Storage buckets are private: `artwork-uploads`, `proof-previews`, and `production-outputs`. Customer row-level security limits access to owned records. Production outputs and admin views require the administrator role.
+
+## Accounts and roles
+
+Create separate customer and administrator test accounts through `/signup`. New profiles start as `customer`. Promote the designated test administrator in the Supabase SQL Editor, replacing the email:
+
+```sql
+UPDATE public.profiles AS p
+SET role = 'admin'
+FROM auth.users AS u
+WHERE p.id = u.id
+  AND lower(u.email) = lower('admin@example.com')
+RETURNING p.id, p.email, p.role;
+```
+
+Sign out and back in after changing the role. Use `/dashboard` for customer workflows and `/admin` for administrator workflows. Do not store test passwords in this repository; share them with the assessment team through an approved private channel or password manager. Do not demote the only admin account.
+
+## Stripe test checkout
+
+For local payments, keep the Next.js server running and start a second terminal:
 
 ```powershell
-npm run db:push:dry-run
-npm run db:push:remote
+stripe login
+stripe listen --forward-to localhost:3000/api/webhooks/stripe
 ```
 
-Both hosted push commands explicitly target the remote project. Supabase CLI asks for confirmation before changing the hosted database. For a fresh, disposable project that should also receive demo data, use `npm run db:push:with-seed` instead of the migration-only push. Avoid including seed data on routine pushes because the seed refreshes demo catalog entries.
+Copy the printed `whsec_...` listener secret into `.env.local` as `STRIPE_WEBHOOK_SECRET`, then restart Next.js. Use a Stripe test payment method only. The webhook handles `checkout.session.completed` and `checkout.session.async_payment_succeeded`, verifies the event signature, and finalizes the order through a service-only database function.
 
-For the explicitly disposable assessment database, `npm run db:reset:remote` drops its user-created database objects, replays every migration, and runs the configured seed. It is destructive and must only be used against the intended throwaway project. The CLI prints the target and requires interactive confirmation; do not add `--yes` to this script.
+The customer dashboard supports profile edits, order tracking, saved designs, proof responses, one-click reorder, and paid-order VAT invoices. The admin console supports job filters and stage advancement, proof versioning and print generation, production downloads, completion/archive controls, reports, Xero-shaped CSV/JSON exports, and account/catalog controls.
 
-See `docs/PHASE_PROGRESS.md` for the current database recovery and verification checklist.
+## Verification
 
-## Getting Started
+Automated checks:
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```powershell
+npm run test
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run build` uses Next.js Webpack mode. This build completed successfully in the Windows development environment; the default Turbopack production build attempted to create a Windows junction for `sharp` and was denied by the sandbox. The development server continues to use the configured Turbopack setup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Manual workflows:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Phase 4 proof, CSV, print, and email checks: [`docs/PHASE4_MANUAL_TEST_GUIDE.md`](docs/PHASE4_MANUAL_TEST_GUIDE.md).
+- Phase 5 dashboard and admin checks: [`docs/PHASE5_MANUAL_TEST_GUIDE.md`](docs/PHASE5_MANUAL_TEST_GUIDE.md).
+- Phase 3 private finished-art upload verification remains an open Phase 6 task.
 
-## Learn More
+## Architecture map
 
-To learn more about Next.js, take a look at the following resources:
+- Next.js App Router pages: `src/app/`.
+- Auth, Supabase clients, pricing, fitting, checkout, email, and print generation: `src/lib/`.
+- Reusable dashboard, proof, designer, and admin UI: `src/components/`.
+- Database migrations and catalog seed: `supabase/migrations/`, `supabase/seed.sql`.
+- Types: `src/types/database.ts`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The designer saves a customer-owned design. Checkout recomputes its quote server-side, creates a Stripe Checkout session, and persists a pending order. A signed webhook finalizes payment and creates proof version 1. Customers approve a proof or request revisions; admin-issued versions return to customer review. Production output is generated server-side after approval and remains private behind storage policies and the database approval gate.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment handoff
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deployment must use the new Vercel account and new dedicated Supabase project described by the PRD. The project owner must create/access those accounts, enter private keys, verify the sending domain for Resend if email delivery is desired, and configure the Stripe webhook after the Vercel URL is assigned. Follow [`docs/PHASE6_DEPLOYMENT_CHECKLIST.md`](docs/PHASE6_DEPLOYMENT_CHECKLIST.md). Keep deployment in Stripe test mode for the assessment and verify the production catalog and tax mappings before any real payment configuration.
