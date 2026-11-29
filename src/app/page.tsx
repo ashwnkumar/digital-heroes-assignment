@@ -143,10 +143,13 @@ async function DivisionsAndStatus() {
                 <span className="text-muted-foreground">
                   Lead: {div.lead_time_label}
                 </span>
-                <span className="inline-flex items-center font-medium text-foreground group-hover:text-[var(--brand)]">
-                  Configure (Phase 2)
+                <Link
+                  href={`/configure/${div.slug}`}
+                  className="inline-flex items-center font-medium text-foreground group-hover:text-[var(--brand)]"
+                >
+                  Configure
                   <ArrowRight className="ml-1 size-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
+                </Link>
               </div>
             </CardContent>
           </Card>
@@ -155,7 +158,6 @@ async function DivisionsAndStatus() {
     </div>
   );
 }
-
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col">
@@ -205,7 +207,7 @@ export default function HomePage() {
               <div className="rounded-lg border border-white/15 bg-white/[0.04] p-5 font-mono text-xs">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3 text-white/60">
                   <span>SPEC SHEET · ENGINE STATUS</span>
-                  <span className="text-[#d95d24]">PHASE 1 ONLINE</span>
+                  <span className="text-[#d95d24]">PHASE 2 ONLINE</span>
                 </div>
                 <dl className="mt-4 space-y-3">
                   <div className="flex justify-between gap-4">
@@ -293,27 +295,35 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Gallery Placeholder Anchor for Phase 2 */}
+        {/* Gallery & Calculator — Live in Phase 2 */}
         <section
           id="gallery"
           className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
         >
-          <div className="flex flex-col justify-between gap-4 rounded-lg border border-dashed border-border bg-card p-6 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-6 sm:flex-row sm:items-center">
             <div>
               <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
                 03 · Live Work Gallery &amp; Instant Price Calculator
               </p>
               <h3 className="mt-1 font-heading text-xl font-bold">
-                Coming in Phase 2
+                See real prints. Get an instant quote.
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Interactive product configurator, volume-discount calculator,
-                and filterable real-print gallery across all six divisions.
+                Filterable gallery of real client work across all six divisions,
+                plus a live dimension-and-quantity price calculator.
               </p>
             </div>
-            <Button asChild variant="outline">
-              <Link href="/signup">Register Test Customer</Link>
-            </Button>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild className="bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90">
+                <Link href="/gallery">
+                  View Gallery
+                  <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/calculator">Instant Calculator</Link>
+              </Button>
+            </div>
           </div>
         </section>
       </main>

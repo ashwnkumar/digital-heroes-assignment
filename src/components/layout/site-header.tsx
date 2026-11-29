@@ -18,6 +18,7 @@ const NAV_LINKS = [
   { href: "/#divisions", label: "Divisions" },
   { href: "/#pipeline", label: "Production Flow" },
   { href: "/#gallery", label: "Work Gallery" },
+  { href: "/calculator", label: "Instant Calculator" },
 ];
 
 async function HeaderAuthActions() {

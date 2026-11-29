@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-29  
-**Current Status:** **Phase 1 Complete** · Ready to begin **Phase 2**
+**Current Status:** **Phase 2 Complete** · Ready to begin **Phase 3**
 
 ---
 
@@ -99,22 +99,22 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 
 ---
 
-### Phase 2: Storefront, Gallery, Dynamic Configurator & Pricing Engine — **NEXT**
+### Phase 2: Storefront, Gallery, Dynamic Configurator & Pricing Engine — **DONE**
 
 Goal: Make the 6 divisions interactive, wire the live work gallery, and build a shared, unit-tested pricing engine.
 
-- [ ] Create `src/lib/pricing.ts` — pure deterministic pricing calculator (area cm2, setup fee, material multiplier, volume discount tiers, VAT-inclusive totals, Xero line-item calculation) shared by client UI & server checkout API
-- [ ] Add unit tests for `src/lib/pricing.ts` (verify min prices, dynamic sizes, volume discount floors, VAT math)
-- [ ] Build Live Work Gallery component (`#gallery` on `/` + `/gallery` or filter tabs by division reading `public.gallery_items`)
-- [ ] Build Dynamic Product Configurator route (`/configure/[divisionSlug]` or `/products/[slug]`):
+- [x] Create `src/lib/pricing.ts` — pure deterministic pricing calculator (area cm2, setup fee, material multiplier, volume discount tiers, VAT-inclusive totals, Xero line-item calculation) shared by client UI & server checkout API
+- [x] Add unit tests for `src/lib/pricing.ts` (verify min prices, dynamic sizes, volume discount floors, VAT math)
+- [x] Build Live Work Gallery component (`#gallery` on `/` + `/gallery` or filter tabs by division reading `public.gallery_items`)
+- [x] Build Dynamic Product Configurator route (`/configure/[divisionSlug]` or `/products/[slug]`):
   - Dynamic width/height inputs clamped to `min/max_width_mm` & `min/max_height_mm`
   - Orientation selector (`landscape` / `portrait` / `square`)
   - Material selector showing multiplier & finish
   - Quantity selector + quick volume-tier pills showing automatic discount savings
   - Live instant pricing breakdown (unit price, discount %, ex-VAT, VAT, VAT-inclusive total)
   - Entry CTAs: **"Design in Browser"** (→ Phase 3) and **"Upload Finished Artwork"** (→ Phase 3)
-- [ ] Add standalone Instant Price Calculator surface accessible from header/home (`/calculator`)
-- [ ] Verify `tsc`, `lint`, `build`, and pricing tests
+- [x] Add standalone Instant Price Calculator surface accessible from header/home (`/calculator`)
+- [x] Verify `tsc`, `lint`, `build`, and pricing tests
 
 ---
 
