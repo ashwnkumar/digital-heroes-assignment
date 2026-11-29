@@ -231,7 +231,7 @@ export default function HomePage() {
                   <div className="flex justify-between gap-4">
                     <dt className="text-white/55">ACCOUNTING</dt>
                     <dd className="text-right text-white">
-                      VAT-Inclusive + Xero-Ready Schema
+                      INR Pricing + GST Breakdown
                     </dd>
                   </div>
                 </dl>

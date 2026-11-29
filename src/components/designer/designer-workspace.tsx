@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { calculatePrice } from "@/lib/pricing";
+import { formatInr } from "@/lib/currency";
 import {
   MAX_FINISHED_ARTWORK_BYTES,
   validateFinishedArtwork,
@@ -131,9 +132,10 @@ export function DesignerWorkspace({
     minUnitPrice: product.min_unit_price,
     baseSetupFee: product.base_setup_fee,
     materialMultiplier: selectedMaterial?.multiplier ?? 1,
-    vatRate: product.vat_rate,
+    gstRate: product.gst_rate,
     volumeTiers: product.volume_tiers,
   });
+  const gstRatePercent = Math.round(product.gst_rate * 100);
   const updateElement = (
     elementId: string,
     changes: Partial<DesignerTextElement>
@@ -1066,9 +1068,9 @@ export function DesignerWorkspace({
             </div>
             <Separator />
             <div className="flex justify-between font-mono text-xs text-muted-foreground">
-              <span>Estimated total incl. VAT</span>
+              <span>Estimated total incl. GST ({gstRatePercent}% demo)</span>
               <span className="font-semibold text-foreground">
-                {new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(price.lineIncVat)}
+                {formatInr(price.lineIncGst)}
               </span>
             </div>
           </section>

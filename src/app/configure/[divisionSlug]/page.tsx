@@ -79,6 +79,22 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
     (p) => p.division_id === divisionData.id
   );
 
+  if (products.some((product) => !Number.isFinite(product.gst_rate))) {
+    return (
+      <div
+        role="alert"
+        className="rounded-lg border border-dashed border-border bg-card p-8 text-center"
+      >
+        <p className="text-sm text-muted-foreground">
+          India pricing is not ready because the database is missing the GST
+          field. Apply{" "}
+          <code>supabase/migrations/0004_india_market_localization.sql</code>,
+          then rerun <code>supabase/seed.sql</code>.
+        </p>
+      </div>
+    );
+  }
+
   if (products.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center">

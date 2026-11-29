@@ -3,12 +3,12 @@
  *
  * Rules (all purely synchronous — safe for client UI and server API):
  *  1. area_cm2 = (width_mm / 10) × (height_mm / 10)
- *  2. unit_price_ex_vat = max(rate_per_cm2 × area_cm2, min_unit_price)
- *  3. material multiplier applied to unit_price_ex_vat
+ *  2. unit_price_ex_gst = max(rate_per_cm2 × area_cm2, min_unit_price)
+ *  3. material multiplier applied to unit_price_ex_gst
  *  4. Volume discount: best tier where qty >= min_qty
- *  5. line_ex_vat = unit_price_after_discount × qty + base_setup_fee
- *  6. vat_amount  = line_ex_vat × vat_rate
- *  7. line_inc_vat = line_ex_vat + vat_amount
+ *  5. line_ex_gst = unit_price_after_discount × qty + base_setup_fee
+ *  6. gst_amount  = line_ex_gst × gst_rate
+ *  7. line_inc_gst = line_ex_gst + gst_amount
  *
  * Shared by:
  *   - Configurator client component (live preview)
@@ -24,20 +24,20 @@ export interface PricingInput {
   minUnitPrice: number;
   baseSetupFee: number;
   materialMultiplier: number; // 1.0 = no uplift
-  vatRate: number;            // 0.20 = 20 %
+  gstRate: number;
   volumeTiers: Array<{ min_qty: number; discount_pct: number }>;
 }
 
 export interface PricingResult {
   areaCm2: number;
-  unitPriceExVat: number;        // before material & discount
+  unitPriceExGst: number;        // before material & discount
   unitPriceAfterMaterial: number; // after material multiplier
   applicableDiscountPct: number;
   unitPriceAfterDiscount: number;
   setupFee: number;
-  lineExVat: number;             // (unit × qty) + setup fee
-  vatAmount: number;
-  lineIncVat: number;            // grand total (what customer pays)
+  lineExGst: number;             // (unit × qty) + setup fee
+  gstAmount: number;
+  lineIncGst: number;            // grand total (what customer pays)
   savingsVsFullPrice: number;    // monetary saving from discount
   xeroLineItem: {
     description: string;
@@ -48,6 +48,8 @@ export interface PricingResult {
     lineAmount: number;          // = unitAmount × qty (Xero excludes setup fee as separate line)
   };
 }
+
+export const DEFAULT_DEMO_GST_RATE = 0.18;
 
 /**
  * Finds the best applicable volume discount tier for a given quantity.
@@ -76,7 +78,7 @@ export function calculatePrice(
     minUnitPrice,
     baseSetupFee,
     materialMultiplier,
-    vatRate,
+    gstRate,
     volumeTiers,
   } = input;
 
@@ -84,10 +86,10 @@ export function calculatePrice(
   const areaCm2 = (widthMm / 10) * (heightMm / 10);
 
   // 2. Base unit price (area-driven, floored at min)
-  const unitPriceExVat = Math.max(ratePerCm2 * areaCm2, minUnitPrice);
+  const unitPriceExGst = Math.max(ratePerCm2 * areaCm2, minUnitPrice);
 
   // 3. Material uplift
-  const unitPriceAfterMaterial = round2(unitPriceExVat * materialMultiplier);
+  const unitPriceAfterMaterial = round2(unitPriceExGst * materialMultiplier);
 
   // 4. Volume discount
   const tier = getApplicableTier(quantity, volumeTiers);
@@ -98,13 +100,13 @@ export function calculatePrice(
   // 5. Line totals
   const lineSubtotal = round2(unitPriceAfterDiscount * quantity);
   const setupFee = round2(baseSetupFee);
-  const lineExVat = round2(lineSubtotal + setupFee);
+  const lineExGst = round2(lineSubtotal + setupFee);
 
-  // 6. VAT
-  const vatAmount = round2(lineExVat * vatRate);
+  // 6. GST
+  const gstAmount = round2(lineExGst * gstRate);
 
   // 7. Grand total
-  const lineIncVat = round2(lineExVat + vatAmount);
+  const lineIncGst = round2(lineExGst + gstAmount);
 
   // Saving vs no-discount
   const fullLineSubtotal = round2(unitPriceAfterMaterial * quantity);
@@ -112,14 +114,14 @@ export function calculatePrice(
 
   return {
     areaCm2: round4(areaCm2),
-    unitPriceExVat: round2(unitPriceExVat),
+    unitPriceExGst: round2(unitPriceExGst),
     unitPriceAfterMaterial,
     applicableDiscountPct,
     unitPriceAfterDiscount,
     setupFee,
-    lineExVat,
-    vatAmount,
-    lineIncVat,
+    lineExGst,
+    gstAmount,
+    lineIncGst,
     savingsVsFullPrice,
     xeroLineItem: {
       description: `Print job — ${widthMm}×${heightMm}mm × ${quantity}`,

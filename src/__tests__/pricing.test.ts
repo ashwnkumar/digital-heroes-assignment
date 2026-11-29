@@ -12,11 +12,11 @@ const BASE_INPUT = {
   widthMm: 80,
   heightMm: 80,
   quantity: 25,
-  ratePerCm2: 0.014,
-  minUnitPrice: 0.28,
-  baseSetupFee: 14.0,
+  ratePerCm2: 1.4,
+  minUnitPrice: 28,
+  baseSetupFee: 1400,
   materialMultiplier: 1.0,
-  vatRate: 0.2,
+  gstRate: 0.18,
   volumeTiers: BASE_TIERS,
 };
 
@@ -58,15 +58,15 @@ describe("calculatePrice — area", () => {
 
 describe("calculatePrice — min unit price floor", () => {
   it("floors unit price to minUnitPrice for tiny dimensions", () => {
-    // 20mm × 20mm = 4 cm² × 0.014 = 0.056 → below min 0.28
+    // 20mm × 20mm = 4 cm² × ₹1.40 = ₹5.60 → below min ₹28
     const result = calculatePrice({ ...BASE_INPUT, widthMm: 20, heightMm: 20 });
-    expect(result.unitPriceExVat).toBe(0.28);
+    expect(result.unitPriceExGst).toBe(28);
   });
 
   it("does NOT floor when area-driven price exceeds minimum", () => {
-    // 200mm × 200mm = 400 cm² × 0.014 = 5.60 → above min 0.28
+    // 200mm × 200mm = 400 cm² × ₹1.40 = ₹560 → above min ₹28
     const result = calculatePrice({ ...BASE_INPUT, widthMm: 200, heightMm: 200 });
-    expect(result.unitPriceExVat).toBeGreaterThan(0.28);
+    expect(result.unitPriceExGst).toBeGreaterThan(28);
   });
 });
 
@@ -75,9 +75,9 @@ describe("calculatePrice — material multiplier", () => {
     const base = calculatePrice(BASE_INPUT);
     const withMultiplier = calculatePrice({ ...BASE_INPUT, materialMultiplier: 1.18 });
     expect(withMultiplier.unitPriceAfterMaterial).toBeGreaterThan(base.unitPriceAfterMaterial);
-    // Check exact math: 64 cm² × 0.014 = 0.896, × 1.18 = 1.057280 ≈ 1.06
+    // Check exact math: 64 cm² × ₹1.40 = ₹89.60, × 1.18 = ₹105.73
     expect(withMultiplier.unitPriceAfterMaterial).toBe(
-      Math.round(base.unitPriceExVat * 1.18 * 100) / 100
+      Math.round(base.unitPriceExGst * 1.18 * 100) / 100
     );
   });
 });
@@ -107,34 +107,34 @@ describe("calculatePrice — volume discount", () => {
   });
 });
 
-describe("calculatePrice — VAT math", () => {
-  it("VAT is 20% of ex-VAT total", () => {
+describe("calculatePrice — GST math", () => {
+  it("GST is 18% of ex-GST total", () => {
     const result = calculatePrice(BASE_INPUT);
-    expect(result.vatAmount).toBe(Math.round(result.lineExVat * 0.2 * 100) / 100);
+    expect(result.gstAmount).toBe(Math.round(result.lineExGst * 0.18 * 100) / 100);
   });
 
-  it("line inc VAT = ex VAT + VAT amount", () => {
+  it("line incl. GST = ex-GST amount + GST amount", () => {
     const result = calculatePrice(BASE_INPUT);
-    expect(result.lineIncVat).toBe(
-      Math.round((result.lineExVat + result.vatAmount) * 100) / 100
+    expect(result.lineIncGst).toBe(
+      Math.round((result.lineExGst + result.gstAmount) * 100) / 100
     );
   });
 
-  it("supports custom VAT rates", () => {
-    const result = calculatePrice({ ...BASE_INPUT, vatRate: 0.0 });
-    expect(result.vatAmount).toBe(0);
-    expect(result.lineIncVat).toBe(result.lineExVat);
+  it("supports custom GST rates", () => {
+    const result = calculatePrice({ ...BASE_INPUT, gstRate: 0.0 });
+    expect(result.gstAmount).toBe(0);
+    expect(result.lineIncGst).toBe(result.lineExGst);
   });
 });
 
 describe("calculatePrice — setup fee", () => {
-  it("setup fee is always added to line ex-VAT", () => {
+  it("setup fee is always added to line ex-GST", () => {
     const result = calculatePrice(BASE_INPUT);
     const expectedLineEx = Math.round(
-      (result.unitPriceAfterDiscount * 25 + 14.0) * 100
+      (result.unitPriceAfterDiscount * 25 + 1400) * 100
     ) / 100;
-    expect(result.lineExVat).toBe(expectedLineEx);
-    expect(result.setupFee).toBe(14.0);
+    expect(result.lineExGst).toBe(expectedLineEx);
+    expect(result.setupFee).toBe(1400);
   });
 });
 
@@ -166,13 +166,13 @@ describe("calculatePrice — rounding", () => {
   it("all monetary outputs are rounded to 2 decimal places", () => {
     const result = calculatePrice({ ...BASE_INPUT, widthMm: 73, heightMm: 47, quantity: 137 });
     const monetaryFields: (keyof typeof result)[] = [
-      "unitPriceExVat",
+      "unitPriceExGst",
       "unitPriceAfterMaterial",
       "unitPriceAfterDiscount",
       "setupFee",
-      "lineExVat",
-      "vatAmount",
-      "lineIncVat",
+      "lineExGst",
+      "gstAmount",
+      "lineIncGst",
       "savingsVsFullPrice",
     ];
     for (const field of monetaryFields) {
