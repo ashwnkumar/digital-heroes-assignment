@@ -1,26 +1,104 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-workshop: var(--workshop);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* Boutique-Industrial Neutral Stone & Carbon Palette */
+  --background: #f5f3ee;
+  --foreground: #14161a;
+  --card: #fcfbf8;
+  --card-foreground: #14161a;
+  --popover: #fcfbf8;
+  --popover-foreground: #14161a;
+  /* Primary industrial obsidian */
+  --primary: #14161a;
+  --primary-foreground: #f5f3ee;
+  /* Confident terracotta/safety-orange CTA accent */
+  --brand: #d95d24;
+  --brand-foreground: #ffffff;
+  /* Technical pine accent for verified/unlocked states */
+  --workshop: #214e44;
+  --secondary: #eae6dd;
+  --secondary-foreground: #14161a;
+  --muted: #ebe7df;
+  --muted-foreground: #585d66;
+  --accent: #e5e0d5;
+  --accent-foreground: #14161a;
+  --destructive: #c83e2b;
+  --border: #d7d2c7;
+  --input: #cfc9bc;
+  --ring: #d95d24;
+  --chart-1: #d95d24;
+  --chart-2: #214e44;
+  --chart-3: #14161a;
+  --chart-4: #7a818c;
+  --chart-5: #b88a44;
+  --radius: 0.45rem;
+  --sidebar: #14161a;
+  --sidebar-foreground: #f5f3ee;
+  --sidebar-primary: #d95d24;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #22262e;
+  --sidebar-accent-foreground: #f5f3ee;
+  --sidebar-border: #2a2f38;
+  --sidebar-ring: #d95d24;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
 }
