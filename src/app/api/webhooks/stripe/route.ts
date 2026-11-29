@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripeClient } from "@/lib/stripe";
+import { sendOrderEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
@@ -91,6 +92,17 @@ export async function POST(request: Request) {
       error,
     });
     return Response.json({ error: "Could not record paid order." }, { status: 500 });
+  }
+
+  try {
+    await sendOrderEmail({
+      orderId,
+      event: "order_confirmation",
+      subject: "Your Digital Heroes order is confirmed",
+      message: "Your payment was received. We will prepare a proof for your review before production begins.",
+    });
+  } catch (emailError) {
+    console.error("Order confirmation email could not be logged", emailError);
   }
 
   return Response.json({ received: true });

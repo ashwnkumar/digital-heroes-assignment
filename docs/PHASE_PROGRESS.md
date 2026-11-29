@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-29  
-**Current Status:** **Phase 3 Save Verified** · India POC localization committed · **Phase 4 checkout/webhook implementation in progress**
+**Current Status:** **Phase 4 implementation complete** · migration `0006_proof_print_email.sql` and end-to-end proof/output/email verification remain to be applied/run in the connected Supabase/Resend environment · Phase 3 private-upload verification remains open
 
 ---
 
@@ -145,22 +145,24 @@ Goal: In-browser artwork creation locked to printable zones + per-placeholder fi
 
 ---
 
-### Phase 4: Checkout, Proof Versioning & Server-Side Print Engine — **IN PROGRESS · CHECKOUT SLICE**
+### Phase 4: Checkout, Proof Versioning & Server-Side Print Engine — **IMPLEMENTED · ENVIRONMENT VERIFICATION PENDING**
 
 Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 300 DPI print output + CSV merge.
 
 - [x] Add server-side quote validation/recomputation and a **Save & continue to checkout** path using India-only Stripe Checkout, INR amounts, India address collection, and the ₹99 demo shipping line (`src/lib/checkout.ts`, `/api/checkout`). Stripe amounts are converted to paise from the server quote.
 - [x] Add signed Stripe webhook handling and transactional, idempotent payment completion: persist INR orders/items, shipping address, Xero payload with GST mapping flagged for configuration, and Proof `v1` plus its creation log (`/api/webhooks/stripe`, `0005_inr_checkout.sql`).
 - [x] Apply `0005_inr_checkout.sql`, configure Stripe test keys/webhook secret, and verify a successful test-mode payment plus its persisted order/proof records in Supabase (user-confirmed).
-- [ ] Build Proof Review & Versioning flow:
-  - Customer can **Approve** (`approved`) or **Request Changes** (`changes_requested` + notes)
-  - Admin/designer can issue `v2`, `v3`, ...
-  - **Approval Gate:** `production_files` remain locked (`is_unlocked = false`) until a proof version is `approved`
-- [ ] Build **Server-Side Print-File & CSV Merge Engine** (`src/lib/print-engine.ts` + API route using `pdf-lib` + `sharp` + `archiver`/`jszip`):
+- [x] Build Proof Review & Versioning flow:
+  - Customer can **Approve** (`approved`) or **Request Changes** (`changes_requested` + notes), with server-side ownership checks and audit logs
+  - Admin can issue `v2`, `v3`, ... with revised snapshot data; customer dashboard shows version history
+  - **Approval Gate:** database trigger and service RPC keep production files locked until their proof is `approved`
+- [x] Build **Server-Side Print-File & CSV Merge Engine** (`src/lib/print-engine.ts` + admin API using `pdf-lib` + `sharp` + `jszip`):
   - High-resolution `PDF` and `PNG` with configured `bleed_mm`, trim marks, and `dpi`
-  - Per-row CSV merge generating one artwork file per row using `src/lib/fitting.ts`
+  - Per-row CSV merge generating PNG/PDF for each row using `src/lib/fitting.ts` (maximum 500 rows per bundle)
   - Deterministic folder/bundle naming: `OrderID_ProductType_Date_Output/` stored in private `production-outputs` bucket
-- [ ] Implement transactional email helper (`src/lib/email.ts`) using Resend with `email_logs` persistence on order confirmation, proof updates, and job completion
+- [x] Implement transactional email helper (`src/lib/email.ts`) using Resend with `email_logs` persistence on order confirmation, proof updates, and job completion; logs a fallback when Resend is not configured and deduplicates order/completion notifications
+- [x] Add print-engine unit coverage for approval gating, physical output sizing, and per-row CSV output
+- [ ] Apply `supabase/migrations/0006_proof_print_email.sql` to the connected Supabase project, then end-to-end verify proof response/versioning, locked/unlocked outputs, CSV bundle, and email delivery/log fallback
 
 ---
 
@@ -200,6 +202,6 @@ Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 1. Read `AGENTS.md`, `DECISIONS.md`, and this file (`docs/PHASE_PROGRESS.md`).
 2. Check if `.env.local` exists and whether migrations `0001`–`0005` + `seed.sql` have been applied to the user's Supabase project.
 3. Finish Phase 3 verification with a signed-in test account: upload a supported file, confirm private ownership in Storage, save a design, and verify its `saved_designs` row.
-4. The old Phase 4 stash is preserved as reference only; its checkout/webhook routes, helper, test, and migration are zero-byte scaffolds. Do not apply it wholesale. Continue from the current branch and keep new Phase 4 migrations numbered after `0004_india_market_localization.sql`.
+4. Phase 4 implementation is in the current tree. Apply `0006_proof_print_email.sql` after `0005_inr_checkout.sql` before using proof review, CSV production merge, or email logging.
 5. Before production, replace demo INR prices, GST rates, flat shipping, and Xero tax mapping with approved business/tax/courier settings.
 6. After completing each phase, run `npx tsc --noEmit`, `npm run lint`, and `npm run build`, update this file (`docs/PHASE_PROGRESS.md`), and share clear verification steps with the user.

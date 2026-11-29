@@ -12,6 +12,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PhaseFourControls, type AdminProofRecord } from "@/components/admin/phase-four-controls";
 
 const STAGES = [
   "QUOTE",
@@ -37,6 +39,29 @@ async function AdminContent() {
       </Alert>
     );
   }
+
+  const admin = createAdminClient();
+  const { data: allProofs } = await admin.from("proof_versions").select("id,order_id,order_item_id,version_number,status,created_at").in("status", ["pending_review", "changes_requested", "approved"]).order("created_at", { ascending: false }).limit(100);
+  const latestProofIds = new Set<string>();
+  const latestProofs = (allProofs ?? []).filter((row) => {
+    const itemId = (row as { order_item_id: string }).order_item_id;
+    if (latestProofIds.has(itemId)) return false;
+    latestProofIds.add(itemId);
+    return true;
+  });
+  const orderIds = [...new Set(latestProofs.map((row) => (row as { order_id: string }).order_id))];
+  const itemIds = [...new Set(latestProofs.map((row) => (row as { order_item_id: string }).order_item_id))];
+  const [{ data: orderRows }, { data: itemRows }] = orderIds.length ? await Promise.all([
+    admin.from("orders").select("id,order_number").in("id", orderIds),
+    admin.from("order_items").select("id,product_name,configuration,design_state,uploaded_artwork_path,uploaded_artwork_type").in("id", itemIds),
+  ]) : [{ data: [] }, { data: [] }];
+  const orderById = new Map((orderRows ?? []).map((row) => [(row as { id: string }).id, (row as { order_number: string }).order_number]));
+  const itemById = new Map((itemRows ?? []).map((row) => [(row as { id: string }).id, row as { product_name: string; configuration: unknown; design_state: unknown; uploaded_artwork_path: string | null; uploaded_artwork_type: string | null }]));
+  const phaseFourProofs: AdminProofRecord[] = latestProofs.map((row) => {
+    const proof = row as { id: string; order_id: string; order_item_id: string; version_number: number; status: string };
+    const item = itemById.get(proof.order_item_id);
+    return { id: proof.id, orderId: proof.order_id, orderNumber: orderById.get(proof.order_id) ?? proof.order_id, orderItemId: proof.order_item_id, productName: item?.product_name ?? "Order item", version: proof.version_number, status: proof.status, snapshotJson: JSON.stringify({ configuration: item?.configuration ?? {}, design_state: item?.design_state ?? {}, uploaded_artwork_path: item?.uploaded_artwork_path ?? null, uploaded_artwork_type: item?.uploaded_artwork_type ?? null }, null, 2) };
+  });
 
   return (
     <div className="space-y-8">
@@ -89,6 +114,15 @@ async function AdminContent() {
           </CardDescription>
         </CardHeader>
       </Card>
+
+      <section className="space-y-4" aria-labelledby="phase-four-heading">
+        <div className="border-b border-border pb-3">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--workshop)]">Phase 4 Workflow</p>
+          <h2 id="phase-four-heading" className="mt-1 font-heading text-xl font-semibold">Proofs &amp; print output</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Issue requested revisions, generate approval-gated production bundles, and record job completion.</p>
+        </div>
+        <PhaseFourControls proofs={phaseFourProofs} />
+      </section>
     </div>
   );
 }

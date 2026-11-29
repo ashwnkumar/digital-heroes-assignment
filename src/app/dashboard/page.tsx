@@ -22,6 +22,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ProofReview, type CustomerProof } from "@/components/proofs/proof-review";
+import { createClient } from "@/lib/supabase/server";
 
 const CUSTOMER_MODULES = [
   {
@@ -81,6 +83,23 @@ async function DashboardContent() {
         </AlertDescription>
       </Alert>
     );
+  }
+
+  const supabase = await createClient();
+  const { data: orders } = await supabase.from("orders").select("id,order_number").eq("user_id", profile!.id).order("created_at", { ascending: false }).limit(100);
+  const orderIds = (orders ?? []).map((order) => (order as { id: string }).id);
+  let proofs: CustomerProof[] = [];
+  if (orderIds.length) {
+    const [{ data: proofRows }, { data: itemRows }] = await Promise.all([
+      supabase.from("proof_versions").select("id,order_id,order_item_id,version_number,status,change_request_notes,created_at").in("order_id", orderIds).order("version_number", { ascending: false }),
+      supabase.from("order_items").select("id,order_id,product_name").in("order_id", orderIds),
+    ]);
+    const orderNumberById = new Map((orders ?? []).map((order) => [(order as { id: string }).id, (order as { order_number: string }).order_number]));
+    const itemById = new Map((itemRows ?? []).map((item) => [(item as { id: string }).id, item as { product_name: string }]));
+    proofs = (proofRows ?? []).map((row) => {
+      const proof = row as { id: string; order_id: string; order_item_id: string; version_number: number; status: string; change_request_notes: string | null; created_at: string };
+      return { id: proof.id, orderNumber: orderNumberById.get(proof.order_id) ?? proof.order_id, productName: itemById.get(proof.order_item_id)?.product_name ?? "Order proof", version: proof.version_number, status: proof.status, notes: proof.change_request_notes, createdAt: proof.created_at };
+    });
   }
 
   return (
@@ -152,6 +171,14 @@ async function DashboardContent() {
           );
         })}
       </div>
+
+      <section className="space-y-4" aria-labelledby="active-proofs-heading">
+        <div className="border-b border-border pb-3">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand)]">Proof Review</p>
+          <h2 id="active-proofs-heading" className="mt-1 font-heading text-xl font-semibold">Your active proofs</h2>
+        </div>
+        <ProofReview proofs={proofs} />
+      </section>
     </div>
   );
 }

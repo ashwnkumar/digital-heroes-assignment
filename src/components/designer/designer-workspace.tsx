@@ -90,6 +90,8 @@ export function DesignerWorkspace({
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<Record<string, string>[]>([]);
   const [csvMapping, setCsvMapping] = useState<Record<string, string>>({});
+  const [csvDataPath, setCsvDataPath] = useState<string | null>(null);
+  const [csvRowCount, setCsvRowCount] = useState(0);
   const [csvPreviewRowIndex, setCsvPreviewRowIndex] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
@@ -489,6 +491,8 @@ export function DesignerWorkspace({
             imageElements: savedImages,
             csvMapping,
           },
+          csv_data_path: csvDataPath,
+          csv_row_count: csvRowCount,
           uploaded_artwork_path: uploadedArtwork?.path ?? null,
           uploaded_artwork_type: uploadedArtwork?.format ?? null,
           preview_url: null,
@@ -582,6 +586,7 @@ export function DesignerWorkspace({
     const csvText = await file.text();
     const result = Papa.parse<Record<string, string>>(csvText, {
       header: true,
+      delimiter: ",",
       skipEmptyLines: "greedy",
     });
     if (result.errors.length > 0) {
@@ -592,9 +597,32 @@ export function DesignerWorkspace({
       setMessage("The CSV needs a header row and at least one data row.");
       return;
     }
+    if (result.data.length > 500) {
+      setMessage("CSV production merge is limited to 500 rows per order.");
+      return;
+    }
+
+    const supabase = createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      setAuthRequired(true);
+      setMessage("Sign in before uploading CSV data for production.");
+      return;
+    }
+
+    const csvPath = `${user.id}/csv/${crypto.randomUUID()}.csv`;
+    const { error: csvUploadError } = await supabase.storage
+      .from("artwork-uploads")
+      .upload(csvPath, file, { contentType: "text/csv", upsert: false });
+    if (csvUploadError) {
+      setMessage(`Could not securely upload the CSV for production: ${csvUploadError.message}`);
+      return;
+    }
 
     setCsvHeaders(result.meta.fields);
     setCsvRows(result.data.slice(0, 5));
+    setCsvDataPath(csvPath);
+    setCsvRowCount(result.data.length);
     setCsvMapping({});
     setCsvPreviewRowIndex(null);
     setMessage(`Loaded ${result.data.length} CSV rows. Showing the first five.`);

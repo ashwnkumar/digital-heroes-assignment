@@ -33,7 +33,9 @@ Where the Digital Heroes PRD (Level 2) is intentionally silent, this document re
 
 ## 5. Server-Side Print & CSV Variable-Data Engine (PRD §07)
 - **Decision:** Print-ready PDFs/PNGs (with configured `bleed_mm`, trim marks, and target `dpi`) and per-row CSV variable-data outputs are generated exclusively on the server and grouped under `OrderID_ProductType_Date_Output/`.
-- **Per-Placeholder Fitting Rules:** Shared deterministic text-fitting algorithm applies `min_font_pt` / `max_font_pt`, shrink-to-fit width calculation, and `tracking_em` constraints identically in both the browser designer preview and server-side PDF generator.
+- **Per-Placeholder Fitting Rules:** The browser preview and server renderer share `src/lib/fitting.ts` for `min_font_pt` / `max_font_pt`, shrink-to-fit, and `tracking_em`. The current server POC measures with standard Helvetica and renders an Arial fallback; exact font metrics may differ from the browser's locally available font until production font files are bundled.
+- **CSV source:** The complete CSV is stored privately in `artwork-uploads` with the saved design; production merging is capped at 500 rows per bundle. Each row produces one PNG and one PDF.
+- **POC output format:** Designer text/image layers are rasterized at the configured product DPI, and the PNG is embedded at matching physical size in the PDF. The original PDF/AI source is preserved in the production bundle when uploaded directly.
 
 ## 6. Payment & Accounting (PRD §05, §14)
 - **Decision:** Single-payment transactional Stripe Checkout (Test Mode) with webhook persistence — zero subscription/recurring billing. New orders use INR and store a structured `xero_export_payload` (`Contact`, `InvoiceNumber`, `AccountCode`, `TaxType`, `LineItems`) ready for CSV/JSON export or future Xero OAuth API sync. The India GST tax-code mapping remains a production prerequisite.
