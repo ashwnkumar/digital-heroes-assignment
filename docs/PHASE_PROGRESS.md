@@ -53,16 +53,18 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 ## 3. Environment & Database State
 
 ### Required `.env.local` Variables (see `.env.example`)
+
 - **Active in Phase 1–3:**
   - `NEXT_PUBLIC_APP_URL` (`http://localhost:3000`)
   - `NEXT_PUBLIC_SUPABASE_URL`
-  - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+  - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
   - `SUPABASE_SERVICE_ROLE_KEY`
 - **Needed in Phase 4:**
   - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
   - `RESEND_API_KEY`, `EMAIL_FROM`
 
 ### Supabase SQL Migrations (`supabase/`)
+
 - `supabase/migrations/0001_initial_schema.sql` — creates:
   - Enums: `user_role`, `pipeline_stage`, `payment_status`, `proof_status`
   - Tables: `organizations`, `profiles`, `divisions`, `products`, `templates`, `gallery_items`, `saved_designs`, `orders`, `order_items`, `proof_versions`, `proof_approval_logs`, `production_files`, `email_logs`
@@ -75,6 +77,7 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 ## 4. Phase-by-Phase Roadmap & Current Progress
 
 ### Phase 1: Foundation, Schema, Auth & Boutique-Industrial Shell — **DONE**
+
 - [x] Initialize Next.js 16 + TypeScript + Tailwind v4 + `shadcn/ui` (`radix-nova`)
 - [x] Create `DECISIONS.md` and `.env.example`
 - [x] Author complete database schema, RLS policies, and storage buckets (`supabase/migrations/0001_initial_schema.sql`)
@@ -87,6 +90,7 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 - [x] Verified `npm run build` (exit 0) and `npm run lint` (exit 0)
 
 **Files created in Phase 1:**
+
 - Config & Docs: `next.config.ts`, `components.json`, `.env.example`, `DECISIONS.md`, `docs/PHASE_PROGRESS.md`
 - Database: `supabase/migrations/0001_initial_schema.sql`, `supabase/seed.sql`
 - Types & Libs: `src/types/database.ts`, `src/lib/auth.ts`, `src/lib/catalogue-fallback.ts`, `src/lib/utils.ts`, `src/lib/supabase/{env,client,server,admin}.ts`
@@ -96,7 +100,9 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 ---
 
 ### Phase 2: Storefront, Gallery, Dynamic Configurator & Pricing Engine — **NEXT**
+
 Goal: Make the 6 divisions interactive, wire the live work gallery, and build a shared, unit-tested pricing engine.
+
 - [ ] Create `src/lib/pricing.ts` — pure deterministic pricing calculator (area cm2, setup fee, material multiplier, volume discount tiers, VAT-inclusive totals, Xero line-item calculation) shared by client UI & server checkout API
 - [ ] Add unit tests for `src/lib/pricing.ts` (verify min prices, dynamic sizes, volume discount floors, VAT math)
 - [ ] Build Live Work Gallery component (`#gallery` on `/` + `/gallery` or filter tabs by division reading `public.gallery_items`)
@@ -113,7 +119,9 @@ Goal: Make the 6 divisions interactive, wire the live work gallery, and build a 
 ---
 
 ### Phase 3: Constrained Web-to-Print Designer & Artwork Upload — **PENDING**
+
 Goal: In-browser artwork creation locked to printable zones + per-placeholder fitting + CSV preview + file upload path.
+
 - [ ] Create shared placeholder fitting helper (`src/lib/fitting.ts`) implementing shrink-to-fit, horizontal tracking (`tracking_em`), and `min_font_pt`/`max_font_pt` clamping (reused in Phase 4 server PDF/PNG generator)
 - [ ] Build Web-to-Print Canvas Designer (`/design/[productSlug]` using `konva` / `react-konva` or HTML5 Canvas + SVG overlay):
   - Load template `printable_zone`, bleed margin, and safe zone guides
@@ -127,7 +135,9 @@ Goal: In-browser artwork creation locked to printable zones + per-placeholder fi
 ---
 
 ### Phase 4: Checkout, Proof Versioning & Server-Side Print Engine — **PENDING**
+
 Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 300 DPI print output + CSV merge.
+
 - [ ] Integrate Stripe Checkout Session (`/api/checkout`) with server-side price recomputation via `src/lib/pricing.ts` + webhook handler (`/api/webhooks/stripe`)
 - [ ] On payment capture: create `orders` (`ORDER` → `PROOF`), `order_items`, Xero-ready invoice payload, and Proof `v1` (`pending_review`) + `proof_approval_logs` entry
 - [ ] Build Proof Review & Versioning flow:
@@ -143,7 +153,9 @@ Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 
 ---
 
 ### Phase 5: Customer Dashboard & Admin Production Console — **PENDING**
+
 Goal: Complete all 6 Customer Dashboard modules (PRD §10) and all 6 Admin Console capabilities (PRD §11).
+
 - [ ] **Customer Dashboard (`/dashboard`):**
   1. Account & profile editor
   2. Order history with live pipeline status badges
@@ -162,7 +174,9 @@ Goal: Complete all 6 Customer Dashboard modules (PRD §10) and all 6 Admin Conso
 ---
 
 ### Phase 6: QA, Verification, Documentation & Final Deploy — **PENDING**
+
 Goal: Full verification against PRD §16 Testing Checklist and clean handover.
+
 - [ ] Verify every §16 checklist item end-to-end (signup/login, RBAC isolation, live pricing & volume discounts, designer constraints, proof versioning & approval gate, server print/CSV output, reorder flow, admin pipeline, mobile & desktop responsiveness, edge cases)
 - [ ] Write comprehensive `README.md` with setup, schema documentation, architecture overview, and test Customer/Admin credentials
 - [ ] Deploy to the **new Vercel account**, configure all production env vars + Stripe webhook endpoint, and smoke-test the live URL

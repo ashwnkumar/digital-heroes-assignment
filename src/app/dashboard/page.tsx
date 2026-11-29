@@ -26,7 +26,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 const CUSTOMER_MODULES = [
   {
     title: "Account & Profile Status",
-    description: "Verified customer identity, billing contact, and account tier.",
+    description:
+      "Verified customer identity, billing contact, and account tier.",
     icon: UserCheck,
     phase: "Active in Phase 1",
   },
@@ -50,7 +51,8 @@ const CUSTOMER_MODULES = [
   },
   {
     title: "One-Click Reorder",
-    description: "Re-place past jobs from approved artwork without redesigning.",
+    description:
+      "Re-place past jobs from approved artwork without redesigning.",
     icon: RefreshCw,
     phase: "Phase 5",
   },
@@ -71,8 +73,10 @@ async function DashboardContent() {
         <AlertTitle>Supabase not configured yet</AlertTitle>
         <AlertDescription>
           Add <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-          <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-          <code className="font-mono">.env.local</code> to activate customer
+          <code className="font-mono">
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+          </code>{" "}
+          to <code className="font-mono">.env.local</code> to activate customer
           accounts.
         </AlertDescription>
       </Alert>
@@ -90,9 +94,7 @@ async function DashboardContent() {
             Welcome, {profile?.full_name || profile?.email}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {profile?.company_name
-              ? `${profile.company_name} · `
-              : ""}
+            {profile?.company_name ? `${profile.company_name} · ` : ""}
             {profile?.email}
           </p>
         </div>
