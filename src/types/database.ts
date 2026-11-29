@@ -64,7 +64,7 @@ export interface Product {
   materials: MaterialOption[];
   orientations: string[];
   volume_tiers: VolumeTier[];
-  gst_rate: number;
+  vat_rate: number;
   xero_account_code: string;
   is_active: boolean;
 }

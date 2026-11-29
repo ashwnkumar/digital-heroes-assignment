@@ -79,16 +79,16 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
     (p) => p.division_id === divisionData.id
   );
 
-  if (products.some((product) => !Number.isFinite(product.gst_rate))) {
+  if (products.some((product) => !Number.isFinite(product.vat_rate))) {
     return (
       <div
         role="alert"
         className="rounded-lg border border-dashed border-border bg-card p-8 text-center"
       >
         <p className="text-sm text-muted-foreground">
-          India pricing is not ready because the database is missing the GST
+          GBP pricing is not ready because the database is missing the VAT
           field. Apply{" "}
-          <code>supabase/migrations/0004_india_market_localization.sql</code>,
+          <code>supabase/migrations/0007_gbp_vat_checkout.sql</code>,
           then rerun <code>supabase/seed.sql</code>.
         </p>
       </div>
@@ -163,7 +163,7 @@ async function ConfigurePageShell({ params }: PageProps) {
               </Button>
             </div>
             <div className="mt-4">
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand)]">
+              <p className="font-mono text-xs uppercase tracking-[0.20em] text-[var(--brand)]">
                 Product Configurator
               </p>
               <h1 className="mt-1 font-heading text-3xl font-bold capitalize sm:text-4xl">

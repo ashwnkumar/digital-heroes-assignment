@@ -26,7 +26,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { calculatePrice } from "@/lib/pricing";
-import { formatInr } from "@/lib/currency";
+import { formatGbp } from "@/lib/currency";
 import type { Product } from "@/types/database";
 
 interface ProductConfiguratorProps {
@@ -59,10 +59,10 @@ export function ProductConfigurator({
     minUnitPrice: product.min_unit_price,
     baseSetupFee: product.base_setup_fee,
     materialMultiplier,
-    gstRate: product.gst_rate,
+    vatRate: product.vat_rate,
     volumeTiers: product.volume_tiers,
   });
-  const gstRatePercent = Math.round(product.gst_rate * 100);
+  const vatRatePercent = Math.round(product.vat_rate * 100);
 
   const clampWidth = useCallback(
     (v: number) =>
@@ -265,64 +265,64 @@ export function ProductConfigurator({
                     Area: {pricing.areaCm2.toFixed(2)} cm²
                   </span>
                   <span>
-                    Unit (ex-GST): {formatInr(pricing.unitPriceExGst)}
+                    Unit (ex-VAT): {formatGbp(pricing.unitPriceExVat)}
                   </span>
                 </div>
                 {selectedMaterial && selectedMaterial.multiplier !== 1.0 && (
                   <div className="flex justify-between">
                     <span>Material: ×{selectedMaterial.multiplier.toFixed(2)}</span>
-                    <span>After material: {formatInr(pricing.unitPriceAfterMaterial)}</span>
+                    <span>After material: {formatGbp(pricing.unitPriceAfterMaterial)}</span>
                   </div>
                 )}
                 {pricing.applicableDiscountPct > 0 && (
                   <div className="flex justify-between text-[var(--workshop)]">
                     <span>Volume discount ({pricing.applicableDiscountPct}%)</span>
-                    <span>−{formatInr(pricing.savingsVsFullPrice)}</span>
+                    <span>−{formatGbp(pricing.savingsVsFullPrice)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>Setup fee</span>
-                  <span>{formatInr(pricing.setupFee)}</span>
+                  <span>{formatGbp(pricing.setupFee)}</span>
                 </div>
               </div>
 
               <Separator />
 
               <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal (ex-GST)</span>
-                <span>{formatInr(pricing.lineExGst)}</span>
+                <span>Subtotal (ex-VAT)</span>
+                <span>{formatGbp(pricing.lineExVat)}</span>
               </div>
               <div className="flex justify-between text-muted-foreground">
                 <span>
-                  GST ({gstRatePercent}% demo)
+                  VAT ({vatRatePercent}% demo)
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Info className="ml-1 inline size-3 cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent>
-                      The {gstRatePercent}% GST rate is a demo placeholder.
+                      The {vatRatePercent}% VAT rate is a demo placeholder.
                       Confirm product HSN rates and tax treatment before real
                       orders.
                     </TooltipContent>
                   </Tooltip>
                 </span>
-                <span>{formatInr(pricing.gstAmount)}</span>
+                <span>{formatGbp(pricing.vatAmount)}</span>
               </div>
 
               <Separator />
 
               <div className="flex items-baseline justify-between">
                 <span className="text-base font-bold text-foreground">
-                  Total (inc. GST)
+                  Total (inc. VAT)
                 </span>
                 <span className="text-2xl font-bold text-[var(--brand)]">
-                  {formatInr(pricing.lineIncGst)}
+                  {formatGbp(pricing.lineIncVat)}
                 </span>
               </div>
 
               {pricing.savingsVsFullPrice > 0 && (
                 <p className="rounded-md bg-[var(--workshop)]/10 px-3 py-1.5 text-center text-xs text-[var(--workshop)]">
-                  You save {formatInr(pricing.savingsVsFullPrice)} with volume pricing
+                  You save {formatGbp(pricing.savingsVsFullPrice)} with volume pricing
                 </p>
               )}
 

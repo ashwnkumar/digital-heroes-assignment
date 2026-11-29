@@ -1,4 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Digital Heroes
+
+## Supabase migrations
+
+The Supabase CLI is a project development dependency. Install it with the rest of the project using `npm install`.
+
+For the disposable local database, start Docker Desktop, then run:
+
+```powershell
+npm run db:reset:local
+```
+
+This recreates only the local Supabase database, applies every migration in `supabase/migrations`, and runs `supabase/seed.sql`.
+
+To deploy migrations to a hosted project, authenticate and link this checkout once:
+
+```powershell
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+```
+
+The link command will ask for the hosted database password. Then preview and apply migrations with:
+
+```powershell
+npm run db:push:dry-run
+npm run db:push:remote
+```
+
+Both hosted push commands explicitly target the remote project. Supabase CLI asks for confirmation before changing the hosted database. For a fresh, disposable project that should also receive demo data, use `npm run db:push:with-seed` instead of the migration-only push. Avoid including seed data on routine pushes because the seed refreshes demo catalog entries.
+
+For the explicitly disposable assessment database, `npm run db:reset:remote` drops its user-created database objects, replays every migration, and runs the configured seed. It is destructive and must only be used against the intended throwaway project. The CLI prints the target and requires interactive confirmation; do not add `--yes` to this script.
+
+See `docs/PHASE_PROGRESS.md` for the current database recovery and verification checklist.
 
 ## Getting Started
 

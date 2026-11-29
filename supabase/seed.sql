@@ -68,7 +68,7 @@ INSERT INTO public.products (
   default_width_mm, default_height_mm, min_quantity,
   bleed_mm, safe_margin_mm, dpi,
   supports_designer, supports_upload, supports_csv_merge,
-  materials, orientations, volume_tiers, gst_rate
+  materials, orientations, volume_tiers, vat_rate
 )
 VALUES
   (
@@ -76,7 +76,7 @@ VALUES
     'custom-vinyl-sticker',
     'Custom Die-Cut Vinyl Sticker',
     'Parameterised sticker with dynamic width/height, UV-laminated vinyl stocks, and automatic bulk breaks.',
-    1400.00, 1.4000, 28.00,
+    14.00, 0.0140, 0.28,
     25, 450, 25, 450,
     80, 80, 25,
     3.0, 4.0, 300,
@@ -94,14 +94,14 @@ VALUES
       {"min_qty":250,"discount_pct":25},
       {"min_qty":500,"discount_pct":35}
     ]'::jsonb,
-    0.18
+    0.20
   ),
   (
     (SELECT id FROM div WHERE slug = 'race-event-numbers'),
     'tyvek-race-bib',
     'Variable-Data Tyvek Race Bib',
     'Waterproof tear-proof bib with CSV batch merge for runner numbers, names, and wave categories.',
-    2200.00, 0.8500, 75.00,
+    22.00, 0.0085, 0.75,
     140, 260, 110, 210,
     210, 150, 10,
     3.0, 6.0, 300,
@@ -117,14 +117,14 @@ VALUES
       {"min_qty":500,"discount_pct":30},
       {"min_qty":1000,"discount_pct":40}
     ]'::jsonb,
-    0.18
+    0.20
   ),
   (
     (SELECT id FROM div WHERE slug = 'mtb-boards'),
     'enduro-mtb-plate',
     'Enduro Handlebar Number Board',
     'High-impact flexible polypropylene number plate with optional sequential rider CSV merge.',
-    2000.00, 1.2500, 140.00,
+    20.00, 0.0125, 1.40,
     150, 240, 130, 210,
     190, 170, 10,
     3.0, 8.0, 300,
@@ -139,14 +139,14 @@ VALUES
       {"min_qty":100,"discount_pct":15},
       {"min_qty":250,"discount_pct":26}
     ]'::jsonb,
-    0.18
+    0.20
   ),
   (
     (SELECT id FROM div WHERE slug = 'stamps'),
     'custom-workshop-stamp',
     'Precision Laser-Engraved Stamp',
     'Custom footprint stamp calibrated for crisp fine-line marks on kraft boxes, tags, and certificates.',
-    1600.00, 42.0000, 1400.00,
+    16.00, 0.4200, 14.00,
     20, 120, 15, 90,
     60, 30, 1,
     1.5, 2.5, 600,
@@ -161,14 +161,14 @@ VALUES
       {"min_qty":10,"discount_pct":12},
       {"min_qty":50,"discount_pct":22}
     ]'::jsonb,
-    0.18
+    0.20
   ),
   (
     (SELECT id FROM div WHERE slug = 'trophies'),
     'architectural-event-trophy',
     'Architectural Layered Trophy',
     'Custom-dimension award combining precision-cut plinths and full-colour UV or engraved faceplates.',
-    2800.00, 16.0000, 2200.00,
+    28.00, 0.1600, 22.00,
     90, 220, 120, 320,
     130, 210, 1,
     2.0, 8.0, 300,
@@ -184,14 +184,14 @@ VALUES
       {"min_qty":25,"discount_pct":18},
       {"min_qty":100,"discount_pct":28}
     ]'::jsonb,
-    0.18
+    0.20
   ),
   (
     (SELECT id FROM div WHERE slug = 'laser-cut-work'),
     'laser-cut-panel-tag',
     'Custom Laser-Cut Panel & Asset Tag',
     'Cut-to-size industrial tags, switchplates, and branded panels with crisp etched typography.',
-    1800.00, 8.5000, 350.00,
+    18.00, 0.0850, 3.50,
     30, 600, 20, 400,
     150, 80, 5,
     1.0, 4.0, 300,
@@ -208,7 +208,7 @@ VALUES
       {"min_qty":100,"discount_pct":22},
       {"min_qty":250,"discount_pct":32}
     ]'::jsonb,
-    0.18
+    0.20
   )
 ON CONFLICT (slug) DO UPDATE SET
   base_setup_fee = EXCLUDED.base_setup_fee,
@@ -216,7 +216,7 @@ ON CONFLICT (slug) DO UPDATE SET
   min_unit_price = EXCLUDED.min_unit_price,
   materials = EXCLUDED.materials,
   volume_tiers = EXCLUDED.volume_tiers,
-  gst_rate = EXCLUDED.gst_rate;
+  vat_rate = EXCLUDED.vat_rate;
 
 -- 3. DESIGNER TEMPLATES WITH PER-PLACEHOLDER FITTING RULES
 WITH prod AS (

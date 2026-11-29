@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatInr } from "@/lib/currency";
+import { formatGbp } from "@/lib/currency";
 
-describe("formatInr", () => {
-  it("formats rupee amounts with Indian grouping and paise", () => {
-    expect(formatInr(1234.5)).toContain("₹");
-    expect(formatInr(1234.5)).toContain("1,234.50");
+describe("formatGbp", () => {
+  it("formats pound amounts with UK grouping and pence", () => {
+    expect(formatGbp(1234.5)).toContain(String.fromCharCode(163));
+    expect(formatGbp(1234.5)).toContain("1,234.50");
   });
 });

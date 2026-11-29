@@ -8,16 +8,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { calculatePrice, DEFAULT_DEMO_GST_RATE } from "@/lib/pricing";
-import { formatInr } from "@/lib/currency";
+import { calculatePrice, DEFAULT_DEMO_VAT_RATE } from "@/lib/pricing";
+import { formatGbp } from "@/lib/currency";
 
 const DIVISION_PRESETS = [
   {
     label: "Vinyl Sticker",
     slug: "labels-stickers",
-    ratePerCm2: 1.4,
-    minUnitPrice: 28,
-    baseSetupFee: 1400,
+    ratePerCm2: 0.014,
+    minUnitPrice: 0.28,
+    baseSetupFee: 14,
     defaultW: 80,
     defaultH: 80,
     defaultQty: 25,
@@ -31,9 +31,9 @@ const DIVISION_PRESETS = [
   {
     label: "Race Bib",
     slug: "race-event-numbers",
-    ratePerCm2: 0.85,
-    minUnitPrice: 75,
-    baseSetupFee: 2200,
+    ratePerCm2: 0.0085,
+    minUnitPrice: 0.75,
+    baseSetupFee: 22,
     defaultW: 210,
     defaultH: 150,
     defaultQty: 10,
@@ -47,63 +47,60 @@ const DIVISION_PRESETS = [
   {
     label: "MTB Board",
     slug: "mtb-boards",
-    ratePerCm2: 1.25,
-    minUnitPrice: 140,
-    baseSetupFee: 2000,
+    ratePerCm2: 0.0125,
+    minUnitPrice: 1.5,
+    baseSetupFee: 20,
     defaultW: 190,
     defaultH: 170,
-    defaultQty: 10,
+    defaultQty: 20,
     tiers: [
-      { min_qty: 10, discount_pct: 0 },
+      { min_qty: 20, discount_pct: 0 },
       { min_qty: 100, discount_pct: 15 },
-      { min_qty: 250, discount_pct: 26 },
+      { min_qty: 300, discount_pct: 28 },
     ],
   },
   {
     label: "Workshop Stamp",
     slug: "stamps",
     ratePerCm2: 0,
-    minUnitPrice: 1400,
-    baseSetupFee: 1600,
-    defaultW: 60,
-    defaultH: 30,
+    minUnitPrice: 18,
+    baseSetupFee: 10,
+    defaultW: 85,
+    defaultH: 45,
     defaultQty: 1,
     tiers: [
       { min_qty: 1, discount_pct: 0 },
-      { min_qty: 10, discount_pct: 12 },
-      { min_qty: 50, discount_pct: 22 },
+      { min_qty: 5, discount_pct: 12 },
     ],
   },
   {
     label: "Trophy",
     slug: "trophies",
-    ratePerCm2: 16,
-    minUnitPrice: 2200,
-    baseSetupFee: 2800,
+    ratePerCm2: 0.012,
+    minUnitPrice: 12,
+    baseSetupFee: 25,
     defaultW: 130,
     defaultH: 210,
-    defaultQty: 1,
+    defaultQty: 5,
     tiers: [
-      { min_qty: 1, discount_pct: 0 },
-      { min_qty: 10, discount_pct: 10 },
-      { min_qty: 25, discount_pct: 18 },
-      { min_qty: 100, discount_pct: 28 },
+      { min_qty: 5, discount_pct: 0 },
+      { min_qty: 18, discount_pct: 10 },
+      { min_qty: 50, discount_pct: 18 },
     ],
   },
   {
     label: "Laser-Cut Panel",
     slug: "laser-cut-work",
-    ratePerCm2: 8.5,
-    minUnitPrice: 350,
-    baseSetupFee: 1800,
+    ratePerCm2: 0.0115,
+    minUnitPrice: 3.5,
+    baseSetupFee: 20,
     defaultW: 150,
     defaultH: 80,
-    defaultQty: 5,
+    defaultQty: 10,
     tiers: [
-      { min_qty: 5, discount_pct: 0 },
+      { min_qty: 10, discount_pct: 0 },
       { min_qty: 50, discount_pct: 14 },
-      { min_qty: 100, discount_pct: 22 },
-      { min_qty: 250, discount_pct: 32 },
+      { min_qty: 120, discount_pct: 22 },
     ],
   },
 ];
@@ -131,7 +128,7 @@ export function CalculatorClient() {
     minUnitPrice: preset.minUnitPrice,
     baseSetupFee: preset.baseSetupFee,
     materialMultiplier: 1.0,
-    gstRate: DEFAULT_DEMO_GST_RATE,
+    vatRate: DEFAULT_DEMO_VAT_RATE,
     volumeTiers: preset.tiers,
   });
 
@@ -251,44 +248,44 @@ export function CalculatorClient() {
                 <span>{pricing.areaCm2.toFixed(2)} cm²</span>
               </div>
               <div className="flex justify-between">
-                <span>Unit price (ex-GST)</span>
-                <span>{formatInr(pricing.unitPriceExGst)}</span>
+                <span>Unit price (ex-VAT)</span>
+                <span>{formatGbp(pricing.unitPriceExVat)}</span>
               </div>
               {pricing.applicableDiscountPct > 0 && (
                 <div className="flex justify-between text-[var(--workshop)]">
                   <span>Volume discount ({pricing.applicableDiscountPct}%)</span>
-                  <span>−{formatInr(pricing.savingsVsFullPrice)}</span>
+                  <span>−{formatGbp(pricing.savingsVsFullPrice)}</span>
                 </div>
               )}
               <div className="flex justify-between">
                 <span>Setup fee</span>
-                <span>{formatInr(pricing.setupFee)}</span>
+                <span>{formatGbp(pricing.setupFee)}</span>
               </div>
             </div>
 
             <Separator />
 
             <div className="flex justify-between text-muted-foreground">
-              <span>Subtotal (ex-GST)</span>
-              <span>{formatInr(pricing.lineExGst)}</span>
+              <span>Subtotal (ex-VAT)</span>
+              <span>{formatGbp(pricing.lineExVat)}</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
-              <span>              GST ({Math.round(DEFAULT_DEMO_GST_RATE * 100)}% demo)</span>
-              <span>{formatInr(pricing.gstAmount)}</span>
+              <span>              VAT ({Math.round(DEFAULT_DEMO_VAT_RATE * 100)}% demo)</span>
+              <span>{formatGbp(pricing.vatAmount)}</span>
             </div>
 
             <Separator />
 
             <div className="flex items-baseline justify-between">
-              <span className="text-base font-bold text-foreground">Total (inc. GST)</span>
+              <span className="text-base font-bold text-foreground">Total (inc. VAT)</span>
               <span className="text-3xl font-bold text-[var(--brand)]">
-                {formatInr(pricing.lineIncGst)}
+                {formatGbp(pricing.lineIncVat)}
               </span>
             </div>
 
             {pricing.savingsVsFullPrice > 0 && (
               <p className="rounded-md bg-[var(--workshop)]/10 px-3 py-1.5 text-center text-xs text-[var(--workshop)]">
-                Volume saving: {formatInr(pricing.savingsVsFullPrice)}
+                Volume saving: {formatGbp(pricing.savingsVsFullPrice)}
               </p>
             )}
 
@@ -304,7 +301,7 @@ export function CalculatorClient() {
               </Link>
             </Button>
             <p className="text-center text-[11px] text-muted-foreground">
-              Demo INR pricing with 18% placeholder GST. Confirm HSN-specific
+              Demo GBP pricing with 20% placeholder VAT. Confirm applicable UK VAT
               rates before real orders.
             </p>
           </CardContent>

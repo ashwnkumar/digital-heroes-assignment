@@ -1,7 +1,7 @@
 import { calculatePrice } from "@/lib/pricing";
 import type { Product } from "@/types/database";
 
-export const INDIA_DOMESTIC_SHIPPING_AMOUNT = 99;
+export const SHIPPING_AMOUNT = 0;
 
 export interface CheckoutQuote {
   widthMm: number;
@@ -12,8 +12,8 @@ export interface CheckoutQuote {
   discountPct: number;
   subtotalAmount: number;
   discountAmount: number;
-  gstRate: number;
-  gstAmount: number;
+  vatRate: number;
+  vatAmount: number;
   productTotal: number;
   shippingAmount: number;
   totalAmount: number;
@@ -45,10 +45,10 @@ export function createCheckoutQuote(
     !Number.isFinite(product.rate_per_cm2) ||
     !Number.isFinite(product.min_unit_price) ||
     !Number.isFinite(product.base_setup_fee) ||
-    !Number.isFinite(product.gst_rate)
+    !Number.isFinite(product.vat_rate)
   ) {
     throw new CheckoutValidationError(
-      "Product pricing is incomplete. Check the product catalogue and apply the India localization migration."
+      "Product pricing is incomplete. Check the product catalogue and apply the GBP/VAT restoration migration."
     );
   }
 
@@ -56,10 +56,10 @@ export function createCheckoutQuote(
     product.rate_per_cm2 < 0 ||
     product.min_unit_price <= 0 ||
     product.base_setup_fee < 0 ||
-    product.gst_rate < 0 ||
-    product.gst_rate > 1
+    product.vat_rate < 0 ||
+    product.vat_rate > 1
   ) {
-    throw new CheckoutValidationError("Product price or GST settings are invalid.");
+    throw new CheckoutValidationError("Product price or VAT settings are invalid.");
   }
   if (widthMm < product.min_width_mm || widthMm > product.max_width_mm) {
     throw new CheckoutValidationError("Width is outside this product's limits.");
@@ -109,12 +109,12 @@ export function createCheckoutQuote(
     minUnitPrice: product.min_unit_price,
     baseSetupFee: product.base_setup_fee,
     materialMultiplier,
-    gstRate: product.gst_rate,
+    vatRate: product.vat_rate,
     volumeTiers: product.volume_tiers,
   });
-  const subtotalAmount = round2(price.lineExGst + price.savingsVsFullPrice);
+  const subtotalAmount = round2(price.lineExVat + price.savingsVsFullPrice);
   const totalAmount = round2(
-    price.lineIncGst + INDIA_DOMESTIC_SHIPPING_AMOUNT
+    price.lineIncVat + SHIPPING_AMOUNT
   );
 
   return {
@@ -126,23 +126,23 @@ export function createCheckoutQuote(
     discountPct: price.applicableDiscountPct,
     subtotalAmount,
     discountAmount: price.savingsVsFullPrice,
-    gstRate: product.gst_rate,
-    gstAmount: price.gstAmount,
-    productTotal: price.lineIncGst,
-    shippingAmount: INDIA_DOMESTIC_SHIPPING_AMOUNT,
+    vatRate: product.vat_rate,
+    vatAmount: price.vatAmount,
+    productTotal: price.lineIncVat,
+    shippingAmount: SHIPPING_AMOUNT,
     totalAmount,
   };
 }
 
-export function rupeesToPaise(amount: number): number {
+export function poundsToPence(amount: number): number {
   if (!Number.isFinite(amount) || amount < 0) {
     throw new CheckoutValidationError("The checkout amount is invalid.");
   }
-  const paise = Math.round(amount * 100);
-  if (!Number.isSafeInteger(paise)) {
+  const pence = Math.round(amount * 100);
+  if (!Number.isSafeInteger(pence)) {
     throw new CheckoutValidationError("The checkout amount is too large.");
   }
-  return paise;
+  return pence;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

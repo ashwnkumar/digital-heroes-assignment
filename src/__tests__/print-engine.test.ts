@@ -9,7 +9,7 @@ const product: Product = {
   min_width_mm: 20, max_width_mm: 200, min_height_mm: 20, max_height_mm: 200,
   default_width_mm: 50, default_height_mm: 30, min_quantity: 1, bleed_mm: 3, safe_margin_mm: 2,
   dpi: 300, supports_designer: true, supports_upload: true, supports_csv_merge: true,
-  materials: [], orientations: ["landscape"], volume_tiers: [], gst_rate: 0.18,
+  materials: [], orientations: ["landscape"], volume_tiers: [], vat_rate: 0.20,
   xero_account_code: "200", is_active: true,
 };
 

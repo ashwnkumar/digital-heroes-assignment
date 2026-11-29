@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { createCheckoutQuote, rupeesToPaise, CheckoutValidationError } from "@/lib/checkout";
+import { createCheckoutQuote, poundsToPence, CheckoutValidationError } from "@/lib/checkout";
 import { getStripeClient } from "@/lib/stripe";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import type { Product } from "@/types/database";
@@ -168,31 +168,18 @@ export async function POST(request: Request) {
       client_reference_id: orderId,
       metadata: { order_id: orderId },
       billing_address_collection: "required",
-      shipping_address_collection: { allowed_countries: ["IN"] },
       phone_number_collection: { enabled: true },
       line_items: [
         {
           price_data: {
-            currency: "inr",
-            unit_amount: rupeesToPaise(quote.productTotal),
+            currency: "gbp",
+            unit_amount: poundsToPence(quote.productTotal),
             product_data: {
               name: product.name,
-              description: `${quote.widthMm} × ${quote.heightMm} mm · ${quote.quantity} units · includes ${(quote.gstRate * 100).toFixed(0)}% demo GST`,
+              description: `${quote.widthMm} × ${quote.heightMm} mm · ${quote.quantity} units · includes ${(quote.vatRate * 100).toFixed(0)}% demo VAT`,
             },
           },
           quantity: 1,
-        },
-      ],
-      shipping_options: [
-        {
-          shipping_rate_data: {
-            type: "fixed_amount",
-            fixed_amount: {
-              amount: rupeesToPaise(quote.shippingAmount),
-              currency: "inr",
-            },
-            display_name: "Domestic delivery · India",
-          },
         },
       ],
       success_url: successUrl,
@@ -226,8 +213,8 @@ export async function POST(request: Request) {
     p_stripe_session_id: session.id,
     p_subtotal_amount: quote.subtotalAmount,
     p_discount_amount: quote.discountAmount,
-    p_gst_rate: quote.gstRate,
-    p_gst_amount: quote.gstAmount,
+    p_vat_rate: quote.vatRate,
+    p_vat_amount: quote.vatAmount,
     p_shipping_amount: quote.shippingAmount,
     p_total_amount: quote.totalAmount,
     p_unit_price: quote.unitPrice,
@@ -257,7 +244,7 @@ export async function POST(request: Request) {
       return Response.json(
         {
           error:
-            "Apply supabase/migrations/0005_inr_checkout.sql before starting checkout.",
+            "Apply the GBP/VAT checkout migrations through 0007 before starting checkout.",
         },
         { status: 503 }
       );

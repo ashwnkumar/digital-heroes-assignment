@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-29  
-**Current Status:** **Phase 4 implementation complete** · migration `0006_proof_print_email.sql` and end-to-end proof/output/email verification remain to be applied/run in the connected Supabase/Resend environment · Phase 3 private-upload verification remains open
+**Current Status:** **Phase 4 implementation complete and GBP/VAT checkout verified** - remote reset/reseed and GBP Stripe test payment were user-confirmed; Phase 3 private-upload verification remains open.
 
 ---
 
@@ -16,7 +16,7 @@
   4. `stamps` (Stamps)
   5. `trophies` (Trophies)
   6. `laser-cut-work` (Laser-Cut Work)
-- **Market Defaults (POC):** India domestic only; dispatch from Pune, Maharashtra; INR; seeded catalog uses an illustrative 18% GST placeholder and ₹99 flat shipping estimate. These are demo assumptions, not production tax/pricing/shipping advice; see `DECISIONS.md`.
+- **Market Defaults (POC):** UK-oriented GBP checkout, 20% VAT, and no separate shipping fee. Catalog prices are illustrative GBP demo values; see `DECISIONS.md`.
 - **Roles & Security Boundary:**
   - **Visitor:** Browse product ranges, work gallery, instant calculator; initiate signup/order.
   - **Customer:** Manage profile, configure/design/upload, approve or request changes on proofs, view order history, one-click reorder, download invoices. **Must NEVER see `production_files` or other customers' data.**
@@ -76,9 +76,11 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 - `supabase/seed.sql` — seeds all **6 divisions**, **6 parameter-driven products** (with dynamic dimension bounds, bleed/DPI specs, materials, volume discount tiers), **6 templates** (with printable zone & per-placeholder fitting rules), and **6 gallery items**.
 - `supabase/migrations/0002_artwork_storage_limits.sql` — applies private artwork bucket MIME and 25 MB file-size limits; run after `0001`.
 - `supabase/migrations/0003_backfill_auth_profiles.sql` — ensures the auth-user profile trigger exists and creates missing customer profiles for existing Auth users; safe to rerun.
-- `supabase/migrations/0004_india_market_localization.sql` — renames VAT fields to GST, changes new-order currency to INR, adds the ₹99 POC shipping amount, and updates seeded catalog prices. Run after `0003`.
-- `supabase/migrations/0005_inr_checkout.sql` — restricts customer-side order writes and adds service-role-only, transactional order creation/payment-finalization functions. Run after `0004`. Existing proof-response policies remain unchanged until their replacement API is implemented.
-- Apply migrations `0001`–`0005` before testing checkout; run `supabase/seed.sql` after `0004` when loading or refreshing the demo catalogue.
+- Historical: `supabase/migrations/0004_india_market_localization.sql` — renames VAT fields to GST, changes new-order currency to INR, adds the ₹99 POC shipping amount, and updates seeded catalog prices. Keep in the applied migration chain; `0007_gbp_vat_checkout.sql` restores GBP/VAT afterward.
+- `supabase/migrations/0005_inr_checkout.sql` — restricts customer-side order writes and adds service-role-only, transactional order creation/payment-finalization functions. Run after `0004`. Existing proof-response policies remain unchanged until their replacement API is implemented. (historical India/INR implementation; GBP/VAT behavior is restored by `0007_gbp_vat_checkout.sql`).
+- `supabase/migrations/0006_proof_print_email.sql` - Phase 4 proof, print-output, and email workflow schema.
+- `supabase/migrations/0007_gbp_vat_checkout.sql` - forward recovery migration: restores VAT column names and 20% defaults, GBP orders, zero shipping, and GBP validation in checkout functions. Apply after `0006`.
+- Apply migrations `0001` through `0007` before testing checkout; run `supabase/seed.sql` after `0007` when loading or refreshing the demo catalogue.
 
 ---
 
@@ -111,15 +113,15 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
 
 Goal: Make the 6 divisions interactive, wire the live work gallery, and build a shared, unit-tested pricing engine.
 
-- [x] Create `src/lib/pricing.ts` — pure deterministic pricing calculator (area cm2, setup fee, material multiplier, volume discount tiers, GST-inclusive totals, Xero line-item calculation) shared by client UI & server checkout API
-- [x] Add unit tests for `src/lib/pricing.ts` (verify min prices, dynamic sizes, volume discount floors, GST math)
+- [x] Create `src/lib/pricing.ts` — pure deterministic pricing calculator (area cm2, setup fee, material multiplier, volume discount tiers, VAT-inclusive totals, Xero line-item calculation) shared by client UI & server checkout API
+- [x] Add unit tests for `src/lib/pricing.ts` (verify min prices, dynamic sizes, volume discount floors, VAT math)
 - [x] Build Live Work Gallery component (`#gallery` on `/` + `/gallery` or filter tabs by division reading `public.gallery_items`)
 - [x] Build Dynamic Product Configurator route (`/configure/[divisionSlug]` or `/products/[slug]`):
   - Dynamic width/height inputs clamped to `min/max_width_mm` & `min/max_height_mm`
   - Orientation selector (`landscape` / `portrait` / `square`)
   - Material selector showing multiplier & finish
   - Quantity selector + quick volume-tier pills showing automatic discount savings
-  - Live instant pricing breakdown (unit price, discount %, ex-GST, GST, GST-inclusive total in INR)
+  - Live instant pricing breakdown (unit price, discount %, ex-VAT, VAT, VAT-inclusive total in GBP)
   - Entry CTAs: **"Design in Browser"** (→ Phase 3) and **"Upload Finished Artwork"** (→ Phase 3)
 - [x] Add standalone Instant Price Calculator surface accessible from header/home (`/calculator`)
 - [x] Verify pricing tests, lint, and production build (Phase 2)
@@ -149,9 +151,9 @@ Goal: In-browser artwork creation locked to printable zones + per-placeholder fi
 
 Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 300 DPI print output + CSV merge.
 
-- [x] Add server-side quote validation/recomputation and a **Save & continue to checkout** path using India-only Stripe Checkout, INR amounts, India address collection, and the ₹99 demo shipping line (`src/lib/checkout.ts`, `/api/checkout`). Stripe amounts are converted to paise from the server quote.
-- [x] Add signed Stripe webhook handling and transactional, idempotent payment completion: persist INR orders/items, shipping address, Xero payload with GST mapping flagged for configuration, and Proof `v1` plus its creation log (`/api/webhooks/stripe`, `0005_inr_checkout.sql`).
-- [x] Apply `0005_inr_checkout.sql`, configure Stripe test keys/webhook secret, and verify a successful test-mode payment plus its persisted order/proof records in Supabase (user-confirmed).
+- [x] Add server-side quote validation/recomputation and a **Save & continue to checkout** path using GBP Stripe Checkout (pence) without a separate shipping charge (`src/lib/checkout.ts`, `/api/checkout`).
+- [x] Add signed Stripe webhook handling and transactional, idempotent payment completion: persist GBP orders/items, billing address when available, Xero payload with VAT mapping flagged for configuration, and Proof `v1` plus its creation log (`/api/webhooks/stripe`, `0005_inr_checkout.sql` followed by GBP/VAT restoration in `0007_gbp_vat_checkout.sql`).
+- [x] Reset/reseed the disposable Supabase database through migrations `0001`-`0007`; user confirmed migration/catalog checks and a successful GBP Stripe test payment.
 - [x] Build Proof Review & Versioning flow:
   - Customer can **Approve** (`approved`) or **Request Changes** (`changes_requested` + notes), with server-side ownership checks and audit logs
   - Admin can issue `v2`, `v3`, ... with revised snapshot data; customer dashboard shows version history
@@ -162,7 +164,8 @@ Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 
   - Deterministic folder/bundle naming: `OrderID_ProductType_Date_Output/` stored in private `production-outputs` bucket
 - [x] Implement transactional email helper (`src/lib/email.ts`) using Resend with `email_logs` persistence on order confirmation, proof updates, and job completion; logs a fallback when Resend is not configured and deduplicates order/completion notifications
 - [x] Add print-engine unit coverage for approval gating, physical output sizing, and per-row CSV output
-- [ ] Apply `supabase/migrations/0006_proof_print_email.sql` to the connected Supabase project, then end-to-end verify proof response/versioning, locked/unlocked outputs, CSV bundle, and email delivery/log fallback
+- [x] Apply `supabase/migrations/0006_proof_print_email.sql` and `0007_gbp_vat_checkout.sql` through the remote reset workflow.
+- [ ] End-to-end verify proof response/versioning, approval-gated outputs, CSV bundle generation, and email delivery/log fallback in the connected environment.
 
 ---
 
@@ -176,7 +179,7 @@ Goal: Complete all 6 Customer Dashboard modules (PRD §10) and all 6 Admin Conso
   3. Saved designs library with configuration & readiness score
   4. Active proofs & version history (approve / request changes)
   5. **One-click reorder** (clones saved design + config directly into checkout without redesigning)
-  6. Downloadable GST-breakdown invoices/receipts
+  6. Downloadable VAT-breakdown invoices/receipts
 - [ ] **Admin Production Console (`/admin`):**
   1. Searchable job database (filter by pipeline stage, customer, date, division/product)
   2. Ready-for-production lock/unlock indicators tied to proof approval
@@ -200,8 +203,16 @@ Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 ## 5. How the Next Agent Should Resume
 
 1. Read `AGENTS.md`, `DECISIONS.md`, and this file (`docs/PHASE_PROGRESS.md`).
-2. Check if `.env.local` exists and whether migrations `0001`–`0005` + `seed.sql` have been applied to the user's Supabase project.
+2. Check whether migrations `0001` through `0007` and `seed.sql` have been applied to the Supabase project.
 3. Finish Phase 3 verification with a signed-in test account: upload a supported file, confirm private ownership in Storage, save a design, and verify its `saved_designs` row.
-4. Phase 4 implementation is in the current tree. Apply `0006_proof_print_email.sql` after `0005_inr_checkout.sql` before using proof review, CSV production merge, or email logging.
-5. Before production, replace demo INR prices, GST rates, flat shipping, and Xero tax mapping with approved business/tax/courier settings.
+4. Phase 4 implementation is in the current tree. Apply `0006_proof_print_email.sql` after `0005_inr_checkout.sql`, then `0007_gbp_vat_checkout.sql` before using proof review, CSV production merge, or email logging.
+5. Before production, validate catalog prices and the approved VAT treatment against the PRD/company, and configure the correct Xero tax mapping.
 6. After completing each phase, run `npx tsc --noEmit`, `npm run lint`, and `npm run build`, update this file (`docs/PHASE_PROGRESS.md`), and share clear verification steps with the user.
+
+
+## GBP/VAT Restoration Checklist
+
+- [x] Reset/reseed the disposable Supabase database through the remote CLI workflow (user-confirmed).
+- [x] Confirm the seed catalog and restored GBP/VAT schema/defaults (user-confirmed).
+- [x] Complete a GBP Stripe test payment successfully (user-confirmed).
+- [ ] Verify persisted order VAT/zero-shipping values, proof creation, and the Xero payload in the remote database.

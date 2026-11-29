@@ -39,18 +39,13 @@ export async function POST(request: Request) {
   }
 
   const orderId = session.metadata?.order_id;
-  const shippingDetails = session.collected_information?.shipping_details;
-  const address = shippingDetails?.address;
+  const address = session.customer_details?.address;
   if (
     !orderId ||
-    !address ||
-    address.country !== "IN" ||
-    !address.state ||
-    !address.postal_code ||
     !session.amount_total ||
     !session.currency
   ) {
-    console.error("Paid checkout session is missing required India order data", {
+    console.error("Paid checkout session is missing required GBP order data", {
       sessionId: session.id,
       orderId,
     });
@@ -61,14 +56,14 @@ export async function POST(request: Request) {
   }
 
   const shippingAddress = {
-    name: shippingDetails?.name ?? session.customer_details?.name ?? null,
+    name: session.customer_details?.name ?? null,
     phone: session.customer_details?.phone ?? null,
-    line1: address.line1,
-    line2: address.line2,
-    city: address.city,
-    state: address.state,
-    postal_code: address.postal_code,
-    country: address.country,
+    line1: address?.line1 ?? null,
+    line2: address?.line2 ?? null,
+    city: address?.city ?? null,
+    state: address?.state ?? null,
+    postal_code: address?.postal_code ?? null,
+    country: address?.country ?? null,
   };
   const paymentIntentId =
     typeof session.payment_intent === "string"

@@ -58,13 +58,13 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
   }
 
   const product = productData as Product;
-  if (!Number.isFinite(product.gst_rate)) {
+  if (!Number.isFinite(product.vat_rate)) {
     return (
       <PageFrame productSlug={productSlug}>
         <CatalogueMessage>
-          India pricing is not ready because the database is missing the GST
+          GBP pricing is not ready because the database is missing the VAT
           field. Apply{" "}
-          <code>supabase/migrations/0004_india_market_localization.sql</code>,
+          <code>supabase/migrations/0007_gbp_vat_checkout.sql</code>,
           then rerun <code>supabase/seed.sql</code>.
         </CatalogueMessage>
       </PageFrame>
@@ -170,7 +170,7 @@ function PageFrame({
                 Browse products
               </Link>
             </Button>
-            <p className="mt-4 font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand)]">
+            <p className="mt-4 font-mono text-xs uppercase tracking-[0.20em] text-[var(--brand)]">
               Artwork Designer
             </p>
             <h1 className="mt-1 font-heading text-3xl font-bold capitalize sm:text-4xl">

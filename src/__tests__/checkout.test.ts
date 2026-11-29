@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Product } from "@/types/database";
 import {
   createCheckoutQuote,
-  INDIA_DOMESTIC_SHIPPING_AMOUNT,
-  rupeesToPaise,
+  poundsToPence,
 } from "@/lib/checkout";
 
 const product: Product = {
@@ -31,13 +30,13 @@ const product: Product = {
   materials: [{ id: "tyvek-105", name: "Tyvek", multiplier: 1, finish: "Matte" }],
   orientations: ["portrait", "landscape"],
   volume_tiers: [{ min_qty: 100, discount_pct: 10 }],
-  gst_rate: 0.18,
+  vat_rate: 0.20,
   xero_account_code: "200",
   is_active: true,
 };
 
 describe("createCheckoutQuote", () => {
-  it("recomputes GST and adds flat India shipping on the server quote", () => {
+  it("recomputes VAT and adds no separate shipping charge on the server quote", () => {
     const quote = createCheckoutQuote(product, {
       width_mm: 210,
       height_mm: 150,
@@ -45,14 +44,14 @@ describe("createCheckoutQuote", () => {
       material_id: "tyvek-105",
     });
 
-    expect(quote.gstAmount).toBe(
+    expect(quote.vatAmount).toBe(
       Math.round(
-        (quote.subtotalAmount - quote.discountAmount) * quote.gstRate * 100
+        (quote.subtotalAmount - quote.discountAmount) * quote.vatRate * 100
       ) / 100
     );
-    expect(quote.shippingAmount).toBe(INDIA_DOMESTIC_SHIPPING_AMOUNT);
+    expect(quote.shippingAmount).toBe(0);
     expect(quote.totalAmount).toBeCloseTo(
-      quote.productTotal + INDIA_DOMESTIC_SHIPPING_AMOUNT,
+      quote.productTotal,
       2
     );
   });
@@ -77,10 +76,10 @@ describe("createCheckoutQuote", () => {
     ).toThrow(/valid product material/);
   });
 
-  it("rejects products without migrated GST settings", () => {
+  it("rejects products without migrated VAT settings", () => {
     expect(() =>
       createCheckoutQuote(
-        { ...product, gst_rate: undefined as unknown as number },
+        { ...product, vat_rate: undefined as unknown as number },
         {
           width_mm: 210,
           height_mm: 150,
@@ -92,14 +91,14 @@ describe("createCheckoutQuote", () => {
   });
 });
 
-describe("rupeesToPaise", () => {
-  it("converts INR to Stripe's paise amount", () => {
-    expect(rupeesToPaise(99)).toBe(9900);
-    expect(rupeesToPaise(10.5)).toBe(1050);
+describe("poundsToPence", () => {
+  it("converts GBP to Stripe's pence amount", () => {
+    expect(poundsToPence(99)).toBe(9900);
+    expect(poundsToPence(10.5)).toBe(1050);
   });
 
   it("rejects invalid amounts", () => {
-    expect(() => rupeesToPaise(Number.NaN)).toThrow(/amount is invalid/);
-    expect(() => rupeesToPaise(-1)).toThrow(/amount is invalid/);
+    expect(() => poundsToPence(Number.NaN)).toThrow(/amount is invalid/);
+    expect(() => poundsToPence(-1)).toThrow(/amount is invalid/);
   });
 });

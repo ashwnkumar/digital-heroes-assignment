@@ -1,10 +1,10 @@
-const inrFormatter = new Intl.NumberFormat("en-IN", {
+const gbpFormatter = new Intl.NumberFormat("en-GB", {
   style: "currency",
-  currency: "INR",
+  currency: "GBP",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
-export function formatInr(amount: number): string {
-  return inrFormatter.format(amount);
+export function formatGbp(amount: number): string {
+  return gbpFormatter.format(amount);
 }

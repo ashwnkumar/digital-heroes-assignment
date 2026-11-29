@@ -60,7 +60,7 @@ const CUSTOMER_MODULES = [
   },
   {
     title: "Downloadable Invoices & Receipts",
-    description: "GST breakdowns aligned with the Xero export structure.",
+    description: "VAT breakdowns aligned with the Xero export structure.",
     icon: Receipt,
     phase: "Phase 4–5",
   },
