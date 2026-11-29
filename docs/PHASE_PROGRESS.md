@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-29  
-**Current Status:** **Phase 2 Complete** · Ready to begin **Phase 3**
+**Current Status:** **Phase 2 Complete** · **Phase 3 In Progress** (designer + CSV preview underway)
 
 ---
 
@@ -37,6 +37,7 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
    - `tailwindcss`: `4.3.3` + `@tailwindcss/turbopack`: `4.3.3`
    - `@supabase/supabase-js` + `@supabase/ssr`
    - `shadcn`: `4.23.1` (`radix-nova` style, `radix-ui`, `lucide-react`, `sonner`, `next-themes`)
+   - Phase 3 canvas/data tools: `konva`, `react-konva`, and `papaparse`
 2. **Next.js 16 `proxy.ts` (NOT `middleware.ts`):**
    - `src/proxy.ts` exports `async function proxy(request: NextRequest)`. Do **not** recreate `middleware.ts`.
 3. **Next.js 16 `cacheComponents: true` + `partialPrefetching: true` (`next.config.ts`):**
@@ -118,16 +119,21 @@ Goal: Make the 6 divisions interactive, wire the live work gallery, and build a 
 
 ---
 
-### Phase 3: Constrained Web-to-Print Designer & Artwork Upload — **PENDING**
+### Phase 3: Constrained Web-to-Print Designer & Artwork Upload — **IN PROGRESS**
 
 Goal: In-browser artwork creation locked to printable zones + per-placeholder fitting + CSV preview + file upload path.
 
-- [ ] Create shared placeholder fitting helper (`src/lib/fitting.ts`) implementing shrink-to-fit, horizontal tracking (`tracking_em`), and `min_font_pt`/`max_font_pt` clamping (reused in Phase 4 server PDF/PNG generator)
-- [ ] Build Web-to-Print Canvas Designer (`/design/[productSlug]` using `konva` / `react-konva` or HTML5 Canvas + SVG overlay):
-  - Load template `printable_zone`, bleed margin, and safe zone guides
-  - Add/edit text, choose font/size/color, upload logo/image, move/resize/rotate — **hard-clamped inside printable zone**
-  - Real-time proof preview toggle (what is approved matches what is printed)
-  - CSV variable-data upload (`papaparse`) for products where `supports_csv_merge = true` (`race-event-numbers`, `mtb-boards`, `trophies`, `laser-cut-work`), column mapping & live row preview
+- **Implementation choice:** Konva / react-konva canvas with the existing Boutique-Industrial design system; Papa Parse for local CSV preview.
+- [x] Create shared placeholder fitting helper (`src/lib/fitting.ts`) implementing shrink-to-fit, horizontal tracking (`tracking_em`), and `min_font_pt`/`max_font_pt` clamping (reused in Phase 4 server PDF/PNG generator)
+- [x] Add unit tests for shared placeholder fitting, including minimum-font overflow and disabled shrink-to-fit behavior
+- [ ] Build Web-to-Print Canvas Designer (`/design/[productSlug]`, implemented with Konva / react-konva):
+  - [x] Load template `printable_zone`, bleed margin, and safe zone guides
+  - [x] Add/edit text, choose font/size/color, move/resize/rotate text — **hard-clamped inside printable zone**
+  - [ ] Upload logo/image and constrain it inside the printable zone
+  - [x] Real-time proof preview toggle (same design elements with production guides hidden)
+  - [x] CSV variable-data upload (`papaparse`) for products where `supports_csv_merge = true` (`race-event-numbers`, `mtb-boards`, `trophies`, `laser-cut-work`), column selectors & first-five-row table preview
+  - [ ] Apply selected CSV mappings to the canvas and preview a selected merged row
+- [x] Smoke-test designer route, text editing, adding text, proof preview, CSV row preview, and mobile overflow
 - [ ] Build Finished Artwork Upload path (`PDF`, `SVG`, `AI`, `PNG`) with validation, private upload to `artwork-uploads` bucket, and preview card
 - [ ] Implement **Save Design** to `public.saved_designs` with configuration snapshot & readiness score
 - [ ] Verify print-area constraint clamping, CSV preview, upload validation, and `next build`
@@ -187,5 +193,5 @@ Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 
 1. Read `AGENTS.md`, `DECISIONS.md`, and this file (`docs/PHASE_PROGRESS.md`).
 2. Check if `.env.local` exists and whether `0001_initial_schema.sql` + `seed.sql` have been applied to the user's Supabase project.
-3. Start **Phase 2** by creating `src/lib/pricing.ts` + unit tests, then wiring the dynamic configurator and live work gallery against `public.divisions`, `public.products`, and `public.gallery_items`.
+3. Continue **Phase 3** by building the template-backed designer and CSV preview, then implement private artwork upload and saved-design persistence.
 4. After completing each phase, run `npx tsc --noEmit`, `npm run lint`, and `npm run build`, update this file (`docs/PHASE_PROGRESS.md`), and share clear verification steps with the user.
