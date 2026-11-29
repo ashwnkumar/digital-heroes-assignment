@@ -29,7 +29,10 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
 
   const supabase = await createClient();
 
-  const [{ data: divisionData }, { data: productsData }] = await Promise.all([
+  const [
+    { data: divisionData, error: divisionError },
+    { data: productsData, error: productsError },
+  ] = await Promise.all([
     supabase
       .from("divisions")
       .select("id, slug, name, tagline, description, lead_time_label")
@@ -42,6 +45,30 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
       .eq("is_active", true)
       .order("name", { ascending: true }),
   ]);
+
+  const catalogueError = divisionError ?? productsError;
+  if (catalogueError) {
+    console.error("Failed to load configurator catalogue", {
+      divisionSlug,
+      error: catalogueError,
+    });
+
+    return (
+      <div
+        role="alert"
+        className="rounded-lg border border-dashed border-border bg-card p-8 text-center"
+      >
+        <p className="font-heading text-sm font-semibold">
+          The product catalogue could not be loaded.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {catalogueError.code === "PGRST205"
+            ? "The Supabase catalogue tables are missing. Run supabase/migrations/0001_initial_schema.sql, then supabase/seed.sql in the configured project."
+            : "Check the Supabase connection and catalogue setup, then try again."}
+        </p>
+      </div>
+    );
+  }
 
   if (!divisionData) {
     notFound();
