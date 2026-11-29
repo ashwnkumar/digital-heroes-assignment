@@ -73,6 +73,7 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
   - Strict RLS policies across all tables + private Storage buckets (`artwork-uploads`, `proof-previews`, `production-outputs` [admin-only])
 - `supabase/seed.sql` — seeds all **6 divisions**, **6 parameter-driven products** (with dynamic dimension bounds, bleed/DPI specs, materials, volume discount tiers), **6 templates** (with printable zone & per-placeholder fitting rules), and **6 gallery items**.
 - `supabase/migrations/0002_artwork_storage_limits.sql` — applies private artwork bucket MIME and 25 MB file-size limits; run after `0001`.
+- `supabase/migrations/0003_backfill_auth_profiles.sql` — ensures the auth-user profile trigger exists and creates missing customer profiles for existing Auth users; safe to rerun.
 
 ---
 
@@ -133,7 +134,7 @@ Goal: In-browser artwork creation locked to printable zones + per-placeholder fi
 - [x] Build Finished Artwork Upload path (`PDF`, `SVG`, `AI`, `PNG`) with client validation, private Storage upload, file preview, and bucket-side MIME/size limits
 - [x] Implement **Save Design** to `public.saved_designs` with configuration snapshot, canvas state, artwork paths, and readiness score
 - [x] Test fitting and designer geometry; browser-verify drag, CSV row preview, and guest sign-in guards
-- [ ] Apply `0002_artwork_storage_limits.sql`, then verify authenticated private upload and saved-design persistence in the user's Supabase project
+- [ ] Apply `0002_artwork_storage_limits.sql` and `0003_backfill_auth_profiles.sql`, then verify authenticated private upload and saved-design persistence in the user's Supabase project
 - [ ] Run a clean `npx tsc --noEmit` and `npm run build`; current worktree has unrelated type errors in the gallery and configurator
 
 ---
@@ -190,6 +191,6 @@ Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 ## 5. How the Next Agent Should Resume
 
 1. Read `AGENTS.md`, `DECISIONS.md`, and this file (`docs/PHASE_PROGRESS.md`).
-2. Check if `.env.local` exists and whether migrations `0001` and `0002` + `seed.sql` have been applied to the user's Supabase project.
+2. Check if `.env.local` exists and whether migrations `0001`, `0002`, and `0003` + `seed.sql` have been applied to the user's Supabase project.
 3. Finish Phase 3 verification with a signed-in test account: upload a supported file, confirm private ownership in Storage, save a design, and verify its `saved_designs` row.
 4. After completing each phase, run `npx tsc --noEmit`, `npm run lint`, and `npm run build`, update this file (`docs/PHASE_PROGRESS.md`), and share clear verification steps with the user.
