@@ -2,8 +2,8 @@
 
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
-**Last Updated:** 2026-11-29  
-**Current Status:** **Phase 4 implementation complete and GBP/VAT checkout verified** - remote reset/reseed and GBP Stripe test payment were user-confirmed; Phase 3 private-upload verification remains open.
+**Last Updated:** 2026-11-30  
+**Current Status:** **Phase 4 implementation and user-led end-to-end testing complete; ready to begin Phase 5.** Remote reset/reseed and GBP Stripe test payment were user-confirmed. Phase 3 private-upload verification remains open. Reported UX polish is tracked below and intentionally deferred until all phases are complete.
 
 ---
 
@@ -147,7 +147,7 @@ Goal: In-browser artwork creation locked to printable zones + per-placeholder fi
 
 ---
 
-### Phase 4: Checkout, Proof Versioning & Server-Side Print Engine — **IMPLEMENTED · ENVIRONMENT VERIFICATION PENDING**
+### Phase 4: Checkout, Proof Versioning & Server-Side Print Engine — **COMPLETE · USER VERIFIED**
 
 Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 300 DPI print output + CSV merge.
 
@@ -165,7 +165,7 @@ Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 
 - [x] Implement transactional email helper (`src/lib/email.ts`) using Resend with `email_logs` persistence on order confirmation, proof updates, and job completion; logs a fallback when Resend is not configured and deduplicates order/completion notifications
 - [x] Add print-engine unit coverage for approval gating, physical output sizing, and per-row CSV output
 - [x] Apply `supabase/migrations/0006_proof_print_email.sql` and `0007_gbp_vat_checkout.sql` through the remote reset workflow.
-- [ ] End-to-end verify proof response/versioning, approval-gated outputs, CSV bundle generation, and email delivery/log fallback in the connected environment.
+- [x] End-to-end verify proof response/versioning, approval-gated outputs, CSV bundle generation, and email delivery/log fallback in the connected environment (user confirmed the tested flow works; usability follow-ups are deferred below).
 
 ---
 
@@ -197,6 +197,17 @@ Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 - [ ] Verify every §16 checklist item end-to-end (signup/login, RBAC isolation, live pricing & volume discounts, designer constraints, proof versioning & approval gate, server print/CSV output, reorder flow, admin pipeline, mobile & desktop responsiveness, edge cases)
 - [ ] Write comprehensive `README.md` with setup, schema documentation, architecture overview, and test Customer/Admin credentials
 - [ ] Deploy to the **new Vercel account**, configure all production env vars + Stripe webhook endpoint, and smoke-test the live URL
+
+---
+
+## Deferred UX Polish Backlog (Address After All Phases)
+
+Do not interrupt phase implementation for these reported usability issues. Revisit this list after all planned phases are complete, along with any issues reported in later phases. The preview issue is awaiting a user-provided photo for diagnosis.
+
+- [ ] Proof preview is currently unusable; inspect the user's forthcoming photo and improve the preview experience.
+- [ ] Print-bundle generation opens a blank tab while the API request runs, then starts the ZIP download; replace this with a smoother download interaction that does not strand the user in a blank tab.
+- [ ] ZIP download filename is difficult to read because it includes the full internal ID; provide a human-readable filename.
+- [ ] Remove or clarify the approval action shown in the admin UI after a proof has already been approved by an admin.
 
 ---
 

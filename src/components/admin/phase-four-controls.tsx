@@ -24,6 +24,9 @@ export function PhaseFourControls({ proofs }: { proofs: AdminProofRecord[] }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Record<string, string>>({});
   const call = async (proof: AdminProofRecord, action: "version" | "generate" | "complete") => {
+    // Open the tab during the button click. Browsers block window.open after an
+    // awaited request because it is no longer tied to the user's gesture.
+    const downloadWindow = action === "generate" ? window.open("about:blank", "_blank") : null;
     setBusyId(proof.id);
     try {
       const endpoint = action === "version" ? "/api/admin/proofs/version" : action === "generate" ? "/api/admin/production/generate" : "/api/admin/orders/complete";
@@ -36,10 +39,15 @@ export function PhaseFourControls({ proofs }: { proofs: AdminProofRecord[] }) {
       const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await response.json() as { error?: string; proofId?: string; downloadUrl?: string; folderName?: string; fileCount?: number };
       if (!response.ok) throw new Error(data.error ?? "The action could not be completed.");
-      if (action === "generate" && data.downloadUrl) window.open(data.downloadUrl, "_blank", "noopener,noreferrer");
+      if (action === "generate") {
+        if (!data.downloadUrl) throw new Error("The print files were generated, but the download link could not be created. Check the production-outputs storage configuration and try again.");
+        if (downloadWindow) downloadWindow.location.href = data.downloadUrl;
+        else window.location.href = data.downloadUrl;
+      }
       setMessages((current) => ({ ...current, [proof.id]: action === "version" ? "A new proof version was issued." : action === "generate" ? `Generated ${data.fileCount} print files in ${data.folderName}.` : "Order marked complete and customer notified." }));
-      if (action !== "version") window.location.reload();
+      if (action === "complete") window.location.reload();
     } catch (error) {
+      downloadWindow?.close();
       setMessages((current) => ({ ...current, [proof.id]: error instanceof Error ? error.message : "Action failed." }));
     } finally { setBusyId(null); }
   };
