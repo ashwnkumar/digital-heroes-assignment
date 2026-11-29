@@ -1,12 +1,13 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type OrderEmailEvent = "order_confirmation" | "proof_update" | "job_completed";
+export type OrderEmailEvent = "order_confirmation" | "proof_update" | "pipeline_update" | "job_completed";
 
 export async function sendOrderEmail(input: {
   orderId: string;
   event: OrderEmailEvent;
   subject: string;
   message: string;
+  dedupeKey?: string;
 }) {
   const admin = createAdminClient();
   const { data: order, error: orderError } = await admin
@@ -20,7 +21,7 @@ export async function sendOrderEmail(input: {
   const recipient = Array.isArray(relation) ? relation[0]?.email : relation?.email;
   if (!recipient) throw new Error("The customer has no email address on their profile.");
 
-  const dedupeKey = input.event === "proof_update" ? null : `${input.orderId}:${input.event}`;
+  const dedupeKey = input.event === "proof_update" ? null : input.event === "pipeline_update" ? input.dedupeKey ?? null : `${input.orderId}:${input.event}`;
   const { data: log, error: logError } = await admin
     .from("email_logs")
     .upsert({

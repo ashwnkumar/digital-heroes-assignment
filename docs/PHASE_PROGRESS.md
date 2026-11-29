@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-30  
-**Current Status:** **Phase 4 implementation and user-led end-to-end testing complete; ready to begin Phase 5.** Remote reset/reseed and GBP Stripe test payment were user-confirmed. Phase 3 private-upload verification remains open. Reported UX polish is tracked below and intentionally deferred until all phases are complete.
+**Current Status:** **Phase 5 implementation complete on `phase-5-dashboard-admin`; manual environment QA remains.** Phase 4 end-to-end flow was user-verified. Remote reset/reseed and GBP Stripe test payment were user-confirmed. Phase 3 private-upload verification remains open. Reported UX polish is tracked below and intentionally deferred until all phases are complete.
 
 ---
 
@@ -169,24 +169,25 @@ Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 
 
 ---
 
-### Phase 5: Customer Dashboard & Admin Production Console — **PENDING**
+### Phase 5: Customer Dashboard & Admin Production Console — **IMPLEMENTED · MANUAL QA PENDING**
 
 Goal: Complete all 6 Customer Dashboard modules (PRD §10) and all 6 Admin Console capabilities (PRD §11).
 
-- [ ] **Customer Dashboard (`/dashboard`):**
-  1. Account & profile editor
-  2. Order history with live pipeline status badges
-  3. Saved designs library with configuration & readiness score
-  4. Active proofs & version history (approve / request changes)
-  5. **One-click reorder** (clones saved design + config directly into checkout without redesigning)
-  6. Downloadable VAT-breakdown invoices/receipts
-- [ ] **Admin Production Console (`/admin`):**
-  1. Searchable job database (filter by pipeline stage, customer, date, division/product)
-  2. Ready-for-production lock/unlock indicators tied to proof approval
-  3. Download high-res PDFs/PNGs & per-row CSV merged outputs (`OrderID_ProductType_Date_Output`)
-  4. Advance pipeline (`QUOTE` → `ORDER` → `ARTWORK` → `PROOF` → `PRODUCTION` → `COMPLETED`) with email triggers
-  5. Reports & analytics (order totals, revenue, product-family throughput) + Xero-ready CSV/JSON export
-  6. Completed job archive + user/product/template management
+- [x] **Customer Dashboard (`/dashboard`):**
+  1. Account & profile editor with ownership-safe update action
+  2. Order history with pipeline counts, payment state, and GBP totals
+  3. Saved designs library with configuration, CSV row count, and readiness score
+  4. Active proofs & version history with approve / request changes
+  5. **One-click reorder** clones an owned saved design and goes directly to checkout
+  6. Downloadable paid-order PDF invoices with VAT breakdown
+- [x] **Admin Production Console (`/admin`):**
+  1. Searchable job database filtered by stage, customer, date, division, and product
+  2. Production lock indicators and server-checked unlocks tied to proof approval
+  3. Authenticated downloads for generated ZIP/PDF/PNG and per-row CSV merge outputs
+  4. One-stage-at-a-time pipeline advancement, with approval/output checks and completion email trigger
+  5. Order/revenue/throughput metrics plus Xero-shaped CSV and JSON exports
+  6. Completed job archive and admin controls for account roles, product names/availability, and template names/availability
+- [ ] User-led manual QA in `docs/PHASE5_MANUAL_TEST_GUIDE.md` against the connected Supabase / Stripe test environment.
 
 ---
 
@@ -215,10 +216,11 @@ Do not interrupt phase implementation for these reported usability issues. Revis
 
 1. Read `AGENTS.md`, `DECISIONS.md`, and this file (`docs/PHASE_PROGRESS.md`).
 2. Check whether migrations `0001` through `0007` and `seed.sql` have been applied to the Supabase project.
-3. Finish Phase 3 verification with a signed-in test account: upload a supported file, confirm private ownership in Storage, save a design, and verify its `saved_designs` row.
-4. Phase 4 implementation is in the current tree. Apply `0006_proof_print_email.sql` after `0005_inr_checkout.sql`, then `0007_gbp_vat_checkout.sql` before using proof review, CSV production merge, or email logging.
-5. Before production, validate catalog prices and the approved VAT treatment against the PRD/company, and configure the correct Xero tax mapping.
-6. After completing each phase, run `npx tsc --noEmit`, `npm run lint`, and `npm run build`, update this file (`docs/PHASE_PROGRESS.md`), and share clear verification steps with the user.
+3. Run Phase 5 user-led manual QA using `docs/PHASE5_MANUAL_TEST_GUIDE.md`; checkout tests need the local Stripe listener if it is not already running.
+4. Finish Phase 3 verification with a signed-in test account: upload a supported file, confirm private ownership in Storage, save a design, and verify its `saved_designs` row.
+5. Phase 4 migrations are already applied to the user-confirmed test database. Do not reset it again without explicit direction.
+6. Before production, validate catalog prices and the approved VAT treatment against the PRD/company, and configure the correct Xero tax mapping.
+7. After each phase, update this file and share clear verification steps. Phase 6 owns full end-to-end QA and production build.
 
 
 ## GBP/VAT Restoration Checklist
