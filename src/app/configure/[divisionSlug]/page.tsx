@@ -118,7 +118,10 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
               {product.description}
             </p>
           </div>
-          <ProductConfigurator product={product} />
+          <ProductConfigurator
+            product={product}
+            divisionLeadTimeLabel={divisionData.lead_time_label}
+          />
         </section>
       ))}
     </div>
@@ -127,7 +130,6 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
 
 async function ConfigurePageShell({ params }: PageProps) {
   const { divisionSlug } = await params;
-
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />

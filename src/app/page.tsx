@@ -207,7 +207,7 @@ export default function HomePage() {
               <div className="rounded-lg border border-white/15 bg-white/[0.04] p-5 font-mono text-xs">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3 text-white/60">
                   <span>SPEC SHEET · ENGINE STATUS</span>
-                  <span className="text-[#d95d24]">PHASE 2 ONLINE</span>
+                  <span className="text-[#d95d24]">PHASE 3 ONLINE</span>
                 </div>
                 <dl className="mt-4 space-y-3">
                   <div className="flex justify-between gap-4">

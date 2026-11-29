@@ -30,9 +30,13 @@ import type { Product } from "@/types/database";
 
 interface ProductConfiguratorProps {
   product: Product;
+  divisionLeadTimeLabel?: string;
 }
 
-export function ProductConfigurator({ product }: ProductConfiguratorProps) {
+export function ProductConfigurator({
+  product,
+  divisionLeadTimeLabel,
+}: ProductConfiguratorProps) {
   const [widthMm, setWidthMm] = useState(product.default_width_mm);
   const [heightMm, setHeightMm] = useState(product.default_height_mm);
   const [quantity, setQuantity] = useState(product.min_quantity);
@@ -351,7 +355,8 @@ export function ProductConfigurator({ product }: ProductConfiguratorProps) {
               </div>
 
               <p className="text-center text-[11px] text-muted-foreground">
-                {product.dpi} DPI · {product.bleed_mm}mm bleed
+                {divisionLeadTimeLabel ??
+                  `${product.dpi} DPI · ${product.bleed_mm}mm bleed`}
               </p>
             </CardContent>
           </Card>

@@ -57,11 +57,7 @@ async function GalleryContent() {
       .order("sort_order", { ascending: true }),
   ]);
 
-  const divisions = (divisionsData ?? []) as Array<{
-    id: string;
-    slug: string;
-    name: string;
-  }>;
+  const divisions = divisionsData ?? [];
 
   // Flatten division slug onto each gallery item
   const items = (galleryData ?? []).map((item) => {
