@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-29  
-**Current Status:** **Phase 2 Complete** · **Phase 3 In Progress** (designer + CSV preview underway)
+**Current Status:** **Phase 2 Complete** · **Phase 3 Implementation Complete** (authenticated storage/save verification and production build pending)
 
 ---
 
@@ -72,6 +72,7 @@ Read `AGENTS.md` and `node_modules/next/dist/docs/` before modifying Next.js API
   - Triggers/Functions: `handle_new_user()` (defaults new signups to `'customer'`), `is_admin()` (`SECURITY DEFINER`)
   - Strict RLS policies across all tables + private Storage buckets (`artwork-uploads`, `proof-previews`, `production-outputs` [admin-only])
 - `supabase/seed.sql` — seeds all **6 divisions**, **6 parameter-driven products** (with dynamic dimension bounds, bleed/DPI specs, materials, volume discount tiers), **6 templates** (with printable zone & per-placeholder fitting rules), and **6 gallery items**.
+- `supabase/migrations/0002_artwork_storage_limits.sql` — applies private artwork bucket MIME and 25 MB file-size limits; run after `0001`.
 
 ---
 
@@ -115,28 +116,25 @@ Goal: Make the 6 divisions interactive, wire the live work gallery, and build a 
   - Live instant pricing breakdown (unit price, discount %, ex-VAT, VAT, VAT-inclusive total)
   - Entry CTAs: **"Design in Browser"** (→ Phase 3) and **"Upload Finished Artwork"** (→ Phase 3)
 - [x] Add standalone Instant Price Calculator surface accessible from header/home (`/calculator`)
-- [x] Verify `tsc`, `lint`, `build`, and pricing tests
+- [x] Verify pricing tests, lint, and production build (Phase 2)
 
 ---
 
-### Phase 3: Constrained Web-to-Print Designer & Artwork Upload — **IN PROGRESS**
+### Phase 3: Constrained Web-to-Print Designer & Artwork Upload — **IMPLEMENTATION COMPLETE · VERIFICATION PENDING**
 
 Goal: In-browser artwork creation locked to printable zones + per-placeholder fitting + CSV preview + file upload path.
 
-- **Implementation choice:** Konva / react-konva canvas with the existing Boutique-Industrial design system; Papa Parse for local CSV preview.
 - [x] Create shared placeholder fitting helper (`src/lib/fitting.ts`) implementing shrink-to-fit, horizontal tracking (`tracking_em`), and `min_font_pt`/`max_font_pt` clamping (reused in Phase 4 server PDF/PNG generator)
-- [x] Add unit tests for shared placeholder fitting, including minimum-font overflow and disabled shrink-to-fit behavior
-- [ ] Build Web-to-Print Canvas Designer (`/design/[productSlug]`, implemented with Konva / react-konva):
-  - [x] Load template `printable_zone`, bleed margin, and safe zone guides
-  - [x] Add/edit text, choose font/size/color, move/resize/rotate text — **hard-clamped inside printable zone**
-  - [ ] Upload logo/image and constrain it inside the printable zone
-  - [x] Real-time proof preview toggle (same design elements with production guides hidden)
-  - [x] CSV variable-data upload (`papaparse`) for products where `supports_csv_merge = true` (`race-event-numbers`, `mtb-boards`, `trophies`, `laser-cut-work`), column selectors & first-five-row table preview
-  - [ ] Apply selected CSV mappings to the canvas and preview a selected merged row
-- [x] Smoke-test designer route, text editing, adding text, proof preview, CSV row preview, and mobile overflow
-- [ ] Build Finished Artwork Upload path (`PDF`, `SVG`, `AI`, `PNG`) with validation, private upload to `artwork-uploads` bucket, and preview card
-- [ ] Implement **Save Design** to `public.saved_designs` with configuration snapshot & readiness score
-- [ ] Verify print-area constraint clamping, CSV preview, upload validation, and `next build`
+- [x] Build Web-to-Print Canvas Designer (`/design/[productSlug]`) with Konva:
+  - Load template `printable_zone`, bleed margin, and safe zone guides
+  - Add/edit text and local logo/image layers; move/resize/rotate — **hard-clamped inside printable zone**
+  - Real-time proof preview toggle
+  - CSV variable-data upload, column mapping, and selected-row canvas preview
+- [x] Build Finished Artwork Upload path (`PDF`, `SVG`, `AI`, `PNG`) with client validation, private Storage upload, file preview, and bucket-side MIME/size limits
+- [x] Implement **Save Design** to `public.saved_designs` with configuration snapshot, canvas state, artwork paths, and readiness score
+- [x] Test fitting and designer geometry; browser-verify drag, CSV row preview, and guest sign-in guards
+- [ ] Apply `0002_artwork_storage_limits.sql`, then verify authenticated private upload and saved-design persistence in the user's Supabase project
+- [ ] Run a clean `npx tsc --noEmit` and `npm run build`; current worktree has unrelated type errors in the gallery and configurator
 
 ---
 
@@ -192,6 +190,6 @@ Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 ## 5. How the Next Agent Should Resume
 
 1. Read `AGENTS.md`, `DECISIONS.md`, and this file (`docs/PHASE_PROGRESS.md`).
-2. Check if `.env.local` exists and whether `0001_initial_schema.sql` + `seed.sql` have been applied to the user's Supabase project.
-3. Continue **Phase 3** by building the template-backed designer and CSV preview, then implement private artwork upload and saved-design persistence.
+2. Check if `.env.local` exists and whether migrations `0001` and `0002` + `seed.sql` have been applied to the user's Supabase project.
+3. Finish Phase 3 verification with a signed-in test account: upload a supported file, confirm private ownership in Storage, save a design, and verify its `saved_designs` row.
 4. After completing each phase, run `npx tsc --noEmit`, `npm run lint`, and `npm run build`, update this file (`docs/PHASE_PROGRESS.md`), and share clear verification steps with the user.

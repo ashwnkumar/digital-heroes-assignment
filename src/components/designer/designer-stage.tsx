@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Konva from "konva";
-import { Layer, Rect, Stage, Text, Transformer } from "react-konva";
+import { Image as KonvaImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import type { PrintTemplate, Product } from "@/types/database";
 import {
+  clampDragPositionToZone,
   clampElementPositionToZone,
+  type DesignerImageElement,
   type DesignerTextElement,
 } from "@/lib/designer";
 
@@ -13,29 +15,33 @@ interface DesignerStageProps {
   product: Product;
   template: PrintTemplate;
   elements: DesignerTextElement[];
+  imageElements: DesignerImageElement[];
   selectedElementId: string | null;
   preview: boolean;
   onSelect: (id: string | null) => void;
   onElementChange: (id: string, changes: Partial<DesignerTextElement>) => void;
+  onImageChange: (id: string, changes: Partial<DesignerImageElement>) => void;
 }
-
 export function DesignerStage({
   product,
   template,
   elements,
+  imageElements,
   selectedElementId,
   preview,
   onSelect,
   onElementChange,
+  onImageChange,
 }: DesignerStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
-  const nodeRefs = useRef<Record<string, Konva.Text>>({});
+  const nodeRefs = useRef<Record<string, Konva.Node>>({});
   const [containerWidth, setContainerWidth] = useState(640);
   const stageWidth = Math.min(containerWidth, 760);
   const scale = stageWidth / template.canvas_width_mm;
   const stageHeight = template.canvas_height_mm * scale;
   const zone = template.printable_zone;
+  const selectedImage = imageElements.find((element) => element.id === selectedElementId);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -62,33 +68,10 @@ export function DesignerStage({
     }
   }, [elements, preview, selectedElementId]);
 
-  const clampDrag = (element: DesignerTextElement) => (position: { x: number; y: number }) => {
-    const radians = (element.rotation * Math.PI) / 180;
-    const widthPx = element.widthMm * scale;
-    const heightPx = element.heightMm * scale;
-    const corners = [
-      { x: 0, y: 0 },
-      { x: widthPx * Math.cos(radians), y: widthPx * Math.sin(radians) },
-      { x: -heightPx * Math.sin(radians), y: heightPx * Math.cos(radians) },
-      {
-        x: widthPx * Math.cos(radians) - heightPx * Math.sin(radians),
-        y: widthPx * Math.sin(radians) + heightPx * Math.cos(radians),
-      },
-    ];
-    const minX = Math.min(...corners.map((corner) => corner.x));
-    const maxX = Math.max(...corners.map((corner) => corner.x));
-    const minY = Math.min(...corners.map((corner) => corner.y));
-    const maxY = Math.max(...corners.map((corner) => corner.y));
-    const minAllowedX = zone.x_mm * scale - minX;
-    const maxAllowedX = (zone.x_mm + zone.width_mm) * scale - maxX;
-    const minAllowedY = zone.y_mm * scale - minY;
-    const maxAllowedY = (zone.y_mm + zone.height_mm) * scale - maxY;
-
-    return {
-      x: clamp(position.x, minAllowedX, maxAllowedX),
-      y: clamp(position.y, minAllowedY, maxAllowedY),
-    };
-  };
+  const clampDrag =
+    (element: Pick<DesignerImageElement, "widthMm" | "heightMm" | "rotation">) =>
+    (position: { x: number; y: number }) =>
+      clampDragPositionToZone(position, element, scale, zone);
 
   const handleTransformEnd = (element: DesignerTextElement, node: Konva.Text) => {
     const nextWidthMm = Math.max(4, (node.width() * node.scaleX()) / scale);
@@ -121,6 +104,33 @@ export function DesignerStage({
       widthMm: boundedWidthMm,
       heightMm: boundedHeightMm,
       fontSizePt: nextFontSizePt,
+      rotation: node.rotation(),
+    });
+  };
+
+  const handleImageTransformEnd = (
+    element: DesignerImageElement,
+    node: Konva.Image
+  ) => {
+    const widthMm = Math.min(zone.width_mm, (node.width() * node.scaleX()) / scale);
+    const heightMm = Math.min(zone.height_mm, (node.height() * node.scaleY()) / scale);
+    const boundedPosition = clampElementPositionToZone(
+      {
+        xMm: node.x() / scale,
+        yMm: node.y() / scale,
+        widthMm,
+        heightMm,
+        rotation: node.rotation(),
+      },
+      zone
+    );
+    node.scaleX(1);
+    node.scaleY(1);
+
+    onImageChange(element.id, {
+      ...boundedPosition,
+      widthMm,
+      heightMm,
       rotation: node.rotation(),
     });
   };
@@ -232,11 +242,32 @@ export function DesignerStage({
                 />
               );
             })}
+            {imageElements.map((element) => {
+              const isSelected = selectedElementId === element.id;
+
+              return (
+                <CanvasImage
+                  key={element.id}
+                  element={element}
+                  scale={scale}
+                  preview={preview}
+                  selected={isSelected}
+                  onNode={(node) => {
+                    if (node) nodeRefs.current[element.id] = node;
+                    else delete nodeRefs.current[element.id];
+                  }}
+                  onSelect={() => onSelect(element.id)}
+                  dragBoundFunc={clampDrag(element)}
+                  onChange={(changes) => onImageChange(element.id, changes)}
+                  onTransformEnd={(node) => handleImageTransformEnd(element, node)}
+                />
+              );
+            })}
             {!preview && (
               <Transformer
                 ref={transformerRef}
                 rotateEnabled
-                keepRatio={false}
+                keepRatio={Boolean(selectedImage)}
                 flipEnabled={false}
                 anchorSize={8}
                 borderStroke="#d95d24"
@@ -276,7 +307,71 @@ export function DesignerStage({
   );
 }
 
-function clamp(value: number, minimum: number, maximum: number) {
-  if (minimum > maximum) return (minimum + maximum) / 2;
-  return Math.max(minimum, Math.min(maximum, value));
+interface CanvasImageProps {
+  element: DesignerImageElement;
+  scale: number;
+  preview: boolean;
+  selected: boolean;
+  onNode: (node: Konva.Image | null) => void;
+  onSelect: () => void;
+  dragBoundFunc: (position: { x: number; y: number }) => { x: number; y: number };
+  onChange: (changes: Partial<DesignerImageElement>) => void;
+  onTransformEnd: (node: Konva.Image) => void;
+}
+
+function CanvasImage({
+  element,
+  scale,
+  preview,
+  selected,
+  onNode,
+  onSelect,
+  dragBoundFunc,
+  onChange,
+  onTransformEnd,
+}: CanvasImageProps) {
+  const [image, setImage] = useState<HTMLImageElement>();
+
+  useEffect(() => {
+    const loadedImage = new window.Image();
+    loadedImage.onload = () => setImage(loadedImage);
+    loadedImage.onerror = () => setImage(undefined);
+    loadedImage.src = element.src;
+    return () => {
+      loadedImage.onload = null;
+      loadedImage.onerror = null;
+    };
+  }, [element.src]);
+
+  return (
+    <KonvaImage
+      ref={onNode}
+      image={image}
+      x={element.xMm * scale}
+      y={element.yMm * scale}
+      width={element.widthMm * scale}
+      height={element.heightMm * scale}
+      rotation={element.rotation}
+      draggable={!preview}
+      dragBoundFunc={dragBoundFunc}
+      stroke={!preview && selected ? "#d95d24" : undefined}
+      strokeWidth={!preview && selected ? 0.35 : 0}
+      onClick={onSelect}
+      onTap={onSelect}
+      onDragStart={onSelect}
+      onDragEnd={(event) =>
+        onChange({
+          xMm: event.target.x() / scale,
+          yMm: event.target.y() / scale,
+        })
+      }
+      onTransformEnd={(event) => onTransformEnd(event.target as Konva.Image)}
+      onMouseEnter={(event) => {
+        if (!preview) event.target.getStage()?.container().style.setProperty("cursor", "move");
+      }}
+      onMouseLeave={(event) =>
+        event.target.getStage()?.container().style.setProperty("cursor", "default")
+      }
+    />
+  );
 }

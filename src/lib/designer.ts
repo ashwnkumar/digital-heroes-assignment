@@ -1,4 +1,8 @@
 import type { PrintTemplate, TemplatePlaceholder } from "@/types/database";
+import {
+  fitPlaceholderText,
+  type TextWidthMeasurer,
+} from "@/lib/fitting";
 
 export interface DesignerTextElement {
   id: string;
@@ -20,11 +24,59 @@ export interface DesignerTextElement {
   fitsWidth: boolean;
 }
 
+export interface DesignerImageElement {
+  id: string;
+  label: string;
+  src: string;
+  xMm: number;
+  yMm: number;
+  widthMm: number;
+  heightMm: number;
+  rotation: number;
+}
+
 export interface PrintableZone {
   x_mm: number;
   y_mm: number;
   width_mm: number;
   height_mm: number;
+}
+
+export function applyCsvRowToElements(
+  elements: DesignerTextElement[],
+  columnMapping: Record<string, string>,
+  row: Record<string, string>,
+  measureTextWidthMm: TextWidthMeasurer
+): DesignerTextElement[] {
+  return elements.map((element) => {
+    const columnName = columnMapping[element.id];
+    if (!columnName) return element;
+
+    const text = row[columnName];
+    if (text === undefined) return element;
+
+    const fit = fitPlaceholderText({
+      placeholder: {
+        width_mm: element.widthMm,
+        min_font_pt: element.minFontPt,
+        max_font_pt: element.maxFontPt,
+        default_font_pt: element.fontSizePt,
+        shrink_to_fit: element.shrinkToFit,
+        tracking_em: element.trackingEm,
+        font_family: element.fontFamily,
+      },
+      text,
+      requestedFontPt: element.fontSizePt,
+      measureTextWidthMm,
+    });
+
+    return {
+      ...element,
+      text,
+      fontSizePt: fit.fontSizePt,
+      fitsWidth: fit.fitsWidth,
+    };
+  });
 }
 
 export function createDesignerElements(template: PrintTemplate): DesignerTextElement[] {
@@ -79,6 +131,27 @@ export function clampElementPositionToZone(
   return {
     xMm: clamp(element.xMm, minimumX, maximumX),
     yMm: clamp(element.yMm, minimumY, maximumY),
+  };
+}
+
+export function clampDragPositionToZone(
+  position: { x: number; y: number },
+  element: Pick<DesignerImageElement, "widthMm" | "heightMm" | "rotation">,
+  scale: number,
+  zone: PrintableZone
+): { x: number; y: number } {
+  const boundedPosition = clampElementPositionToZone(
+    {
+      ...element,
+      xMm: position.x / scale,
+      yMm: position.y / scale,
+    },
+    zone
+  );
+
+  return {
+    x: boundedPosition.xMm * scale,
+    y: boundedPosition.yMm * scale,
   };
 }
 
