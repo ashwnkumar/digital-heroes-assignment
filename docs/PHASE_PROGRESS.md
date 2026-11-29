@@ -121,7 +121,7 @@ Goal: Make the 6 divisions interactive, wire the live work gallery, and build a 
 
 ---
 
-### Phase 3: Constrained Web-to-Print Designer & Artwork Upload — **IMPLEMENTATION COMPLETE · VERIFICATION PENDING**
+### Phase 3: Constrained Web-to-Print Designer & Artwork Upload — **SAVE VERIFIED · REMAINING QA**
 
 Goal: In-browser artwork creation locked to printable zones + per-placeholder fitting + CSV preview + file upload path.
 
@@ -134,7 +134,8 @@ Goal: In-browser artwork creation locked to printable zones + per-placeholder fi
 - [x] Build Finished Artwork Upload path (`PDF`, `SVG`, `AI`, `PNG`) with client validation, private Storage upload, file preview, and bucket-side MIME/size limits
 - [x] Implement **Save Design** to `public.saved_designs` with configuration snapshot, canvas state, artwork paths, and readiness score
 - [x] Test fitting and designer geometry; browser-verify drag, CSV row preview, and guest sign-in guards
-- [ ] Apply `0002_artwork_storage_limits.sql` and `0003_backfill_auth_profiles.sql`, then verify authenticated private upload and saved-design persistence in the user's Supabase project
+- [x] Apply `0003_backfill_auth_profiles.sql` and verify authenticated saved-design persistence in Supabase (user confirmed the saved row)
+- [ ] Confirm `0002_artwork_storage_limits.sql` is applied and verify authenticated private finished-art upload
 - [ ] Run a clean `npx tsc --noEmit` and `npm run build`; current worktree has unrelated type errors in the gallery and configurator
 
 ---
