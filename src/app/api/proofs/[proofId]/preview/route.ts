@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getApiActor } from "@/lib/api-auth";
-import { generatePrintOutputs, type PrintItem, type PrintProof } from "@/lib/print-engine";
+import { generateProofPreview, type PrintItem, type PrintProof } from "@/lib/print-engine";
 import type { PrintTemplate, Product } from "@/types/database";
 
 export async function GET(_request: Request, context: RouteContext<"/api/proofs/[proofId]/preview">) {
@@ -15,10 +15,9 @@ export async function GET(_request: Request, context: RouteContext<"/api/proofs/
   if (!orderData || (actor.profile.role !== "admin" && (orderData as { user_id: string }).user_id !== actor.user.id)) {
     return Response.json({ error: "You cannot view this proof." }, { status: 403 });
   }
-  // Older previews could contain PNG bytes saved with a PDF/AI extension.
-  // The generated proof preview is now consistently a PNG, so refresh those
-  // stale cached objects instead of handing the browser a mismatched format.
-  let path = proofRow.preview_path?.toLowerCase().endsWith(".png") ? proofRow.preview_path : null;
+  const userId = (orderData as { user_id: string }).user_id;
+  const currentPreviewPath = `${userId}/orders/${proofRow.order_id}/${proofRow.id}-trim-v2.png`;
+  let path = proofRow.preview_path === currentPreviewPath ? currentPreviewPath : null;
   if (!path) {
     const { data: itemData } = await admin.from("order_items").select("*").eq("id", proofRow.order_item_id).maybeSingle();
     if (!itemData) return Response.json({ error: "The order item for this proof is missing." }, { status: 404 });
@@ -28,29 +27,23 @@ export async function GET(_request: Request, context: RouteContext<"/api/proofs/
       item.template_id ? admin.from("templates").select("*").eq("id", item.template_id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     if (!productData) return Response.json({ error: "The product settings for this proof are missing." }, { status: 409 });
-    const outputs = await generatePrintOutputs({
+    const preview = await generateProofPreview({
       item,
       proof: { ...proofRow, status: "approved" },
       product: productData as Product,
       template: templateData as PrintTemplate | null,
-      allowUnapproved: true,
       downloadStorageFile: async (storagePath) => {
         const { data, error } = await admin.storage.from("artwork-uploads").download(storagePath);
         if (error || !data) throw new Error(`Could not load artwork source: ${error?.message ?? "not found"}`);
         return Buffer.from(await data.arrayBuffer());
       },
     });
-    const preview = outputs.find((output) => output.fileType === "png") ?? outputs[0];
-    if (!preview) return Response.json({ error: "A proof preview could not be generated for this file." }, { status: 409 });
-    const isPdf = preview.fileType === "pdf";
-    const extension = isPdf ? "pdf" : "png";
-    path = `${(orderData as { user_id: string }).user_id}/orders/${proofRow.order_id}/${proofRow.id}.${extension}`;
-    const contentType = isPdf ? "application/pdf" : "image/png";
-    const { error: uploadError } = await admin.storage.from("proof-previews").upload(path, preview.bytes, { contentType, upsert: true });
+    path = currentPreviewPath;
+    const { error: uploadError } = await admin.storage.from("proof-previews").upload(path, preview, { contentType: "image/png", upsert: true });
     if (uploadError) return Response.json({ error: `Could not store proof preview: ${uploadError.message}` }, { status: 500 });
     await admin.from("proof_versions").update({ preview_path: path }).eq("id", proofRow.id);
   }
   const { data: signed, error } = await admin.storage.from("proof-previews").createSignedUrl(path, 60 * 10);
   if (error || !signed) return Response.json({ error: "Could not create a preview link." }, { status: 500 });
-  return Response.json({ url: signed.signedUrl, isPdf: path.endsWith(".pdf") });
+  return Response.json({ url: signed.signedUrl, isPdf: false });
 }

@@ -29,6 +29,7 @@ export interface AdminJobRow {
 const STAGES = ["QUOTE", "ORDER", "ARTWORK", "PROOF", "PRODUCTION", "COMPLETED"];
 
 export function PhaseFiveJobs({ orders }: { orders: AdminJobRow[] }) {
+  const [orderRows, setOrderRows] = useState(orders);
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("all");
   const [division, setDivision] = useState("all");
@@ -37,8 +38,8 @@ export function PhaseFiveJobs({ orders }: { orders: AdminJobRow[] }) {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [messages, setMessages] = useState<Record<string, string>>({});
-  const divisions = [...new Set(orders.map((order) => order.division).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const visible = useMemo(() => orders.filter((order) => {
+  const divisions = [...new Set(orderRows.map((order) => order.division).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const visible = useMemo(() => orderRows.filter((order) => {
     const needle = query.trim().toLowerCase();
     return (!needle || [order.orderNumber, order.customerName, order.customerEmail, order.product, order.division].some((value) => value.toLowerCase().includes(needle)))
       && (stage === "all" || order.stage === stage)
@@ -46,7 +47,7 @@ export function PhaseFiveJobs({ orders }: { orders: AdminJobRow[] }) {
       && (!from || order.createdAt.slice(0, 10) >= from)
       && (!to || order.createdAt.slice(0, 10) <= to)
       && (includeArchived || !order.archived);
-  }).sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)), [orders, query, stage, division, from, to, includeArchived]);
+  }).sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)), [orderRows, query, stage, division, from, to, includeArchived]);
 
   const mutate = async (order: AdminJobRow, nextStage?: string, archive?: boolean) => {
     setBusy(order.id);
@@ -58,7 +59,9 @@ export function PhaseFiveJobs({ orders }: { orders: AdminJobRow[] }) {
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not update this order.");
       setMessages((current) => ({ ...current, [order.id]: nextStage ? `Stage updated to ${nextStage}.` : archive ? "Order archived." : "Order restored." }));
-      window.location.reload();
+      setOrderRows((current) => current.map((row) => row.id === order.id
+        ? { ...row, ...(nextStage ? { stage: nextStage } : {}), ...(archive !== undefined ? { archived: archive } : {}) }
+        : row));
     } catch (error) {
       setMessages((current) => ({ ...current, [order.id]: error instanceof Error ? error.message : "Update failed." }));
     } finally {

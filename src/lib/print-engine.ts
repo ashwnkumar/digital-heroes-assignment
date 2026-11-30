@@ -42,6 +42,63 @@ export interface GeneratedOutput {
   rowIndex: number | null;
 }
 
+export interface ProductionProgress {
+  phase: "render" | "package";
+  completed?: number;
+  total?: number;
+}
+
+export async function generateProofPreview(input: {
+  item: PrintItem;
+  proof: PrintProof;
+  product: Product;
+  template: PrintTemplate | null;
+  downloadStorageFile: (path: string) => Promise<Buffer>;
+}) {
+  const snapshot = asRecord(input.proof.snapshot_json) ?? {};
+  const item = {
+    ...input.item,
+    uploaded_artwork_path: typeof snapshot.uploaded_artwork_path === "string" ? snapshot.uploaded_artwork_path : input.item.uploaded_artwork_path,
+    uploaded_artwork_type: typeof snapshot.uploaded_artwork_type === "string" ? snapshot.uploaded_artwork_type : input.item.uploaded_artwork_type,
+  };
+  if (!input.template) throw new Error("The print template for this order item is missing.");
+
+  const widthMm = number(item.configuration.width_mm, input.template.canvas_width_mm);
+  const heightMm = number(item.configuration.height_mm, input.template.canvas_height_mm);
+  const dpi = getPrintDpi(input.product.dpi);
+  if (item.uploaded_artwork_path) {
+    const source = await input.downloadStorageFile(item.uploaded_artwork_path);
+    const extension = (item.uploaded_artwork_type ?? "pdf").toLowerCase();
+    if (!["pdf", "ai", "png", "svg"].includes(extension)) throw new Error("This artwork format is not supported for preview.");
+    const png = extension === "pdf" || extension === "ai"
+      ? await renderUploadedPdf(source, dpi, widthMm, heightMm)
+      : await renderUploadedImage(source, extension, dpi, widthMm, heightMm);
+    return new Uint8Array(png);
+  }
+
+  const designState = asRecord(snapshot.design_state) ?? item.design_state;
+  const csvMapping = asRecord(designState.csvMapping) ?? {};
+  let csvRow: Record<string, string> | null = null;
+  if (item.csv_data_path) {
+    const csvBuffer = await input.downloadStorageFile(item.csv_data_path);
+    const parsed = Papa.parse<Record<string, string>>(csvBuffer.toString("utf8"), { header: true, delimiter: ",", skipEmptyLines: "greedy" });
+    if (parsed.errors.length) throw new Error(`CSV could not be parsed: ${parsed.errors[0].message}`);
+    csvRow = parsed.data[0] ?? null;
+  }
+
+  const png = await renderDesignPng({
+    item,
+    product: input.product,
+    template: input.template,
+    designState,
+    csvRow,
+    csvMapping,
+    downloadStorageFile: input.downloadStorageFile,
+    printOutput: false,
+  });
+  return new Uint8Array(png);
+}
+
 export async function generateProductionBundle(input: {
   orderId: string;
   item: PrintItem;
@@ -49,6 +106,7 @@ export async function generateProductionBundle(input: {
   product: Product;
   template: PrintTemplate | null;
   downloadStorageFile: (path: string) => Promise<Buffer>;
+  onProgress?: (progress: ProductionProgress) => void;
   today?: Date;
 }) {
   if (input.proof.status !== "approved") throw new Error("Proof approval is required before production output can be generated.");
@@ -57,7 +115,8 @@ export async function generateProductionBundle(input: {
   const folderName = `${input.orderId}_${safeType}_${date}_Output`;
   const readableFolderName = `${safeType}_${date}_Print-Files`;
   const downloadFileName = `${readableFolderName}.zip`;
-  const outputs = await generatePrintOutputs(input);
+  const outputs = await generatePrintOutputs({ ...input, onProgress: input.onProgress });
+  input.onProgress?.({ phase: "package" });
   const zip = new JSZip();
   for (const output of outputs) zip.file(`${readableFolderName}/${output.fileName}`, output.bytes);
   const zipBytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
@@ -71,6 +130,7 @@ export async function generatePrintOutputs(input: {
   template: PrintTemplate | null;
   downloadStorageFile: (path: string) => Promise<Buffer>;
   allowUnapproved?: boolean;
+  onProgress?: (progress: ProductionProgress) => void;
 }) : Promise<GeneratedOutput[]> {
   if (input.proof.status !== "approved" && !input.allowUnapproved) throw new Error("Proof approval is required before production output can be generated.");
   const proofSnapshot = asRecord(input.proof.snapshot_json) ?? {};
@@ -117,18 +177,22 @@ export async function generatePrintOutputs(input: {
   const outputs: GeneratedOutput[] = [];
   const dpi = getPrintDpi(input.product.dpi);
   if (csvRows.length) {
+    input.onProgress?.({ phase: "render", completed: 0, total: csvRows.length });
     for (let index = 0; index < csvRows.length; index += 1) {
       const png = await renderDesignPng({ ...input, template, designState, csvRow: csvRows[index], csvMapping });
       const pdf = await imageToPdf(png, dpi);
       const rowNumber = String(index + 1).padStart(4, "0");
       outputs.push({ fileName: `row-${rowNumber}.png`, fileType: "csv_row_png", bytes: new Uint8Array(png), rowIndex: index + 1 });
       outputs.push({ fileName: `row-${rowNumber}.pdf`, fileType: "csv_row_pdf", bytes: new Uint8Array(pdf), rowIndex: index + 1 });
+      input.onProgress?.({ phase: "render", completed: index + 1, total: csvRows.length });
     }
   } else {
+    input.onProgress?.({ phase: "render", completed: 0, total: 1 });
     const png = await renderDesignPng({ ...input, template, designState, csvRow: null, csvMapping });
     const pdf = await imageToPdf(png, dpi);
     outputs.push({ fileName: "artwork.png", fileType: "png", bytes: new Uint8Array(png), rowIndex: null });
     outputs.push({ fileName: "artwork.pdf", fileType: "pdf", bytes: new Uint8Array(pdf), rowIndex: null });
+    input.onProgress?.({ phase: "render", completed: 1, total: 1 });
   }
   return outputs;
 }
@@ -141,15 +205,17 @@ async function renderDesignPng(input: {
   csvRow: Record<string, string> | null;
   csvMapping: Record<string, unknown>;
   downloadStorageFile: (path: string) => Promise<Buffer>;
+  printOutput?: boolean;
 }) {
   const template = input.template;
-  const bleed = Math.max(0, Number(input.product.bleed_mm) || 0);
+  const printOutput = input.printOutput !== false;
+  const bleed = printOutput ? Math.max(0, Number(input.product.bleed_mm) || 0) : 0;
   const widthMm = Number(input.item.configuration.width_mm) || template.canvas_width_mm;
   const heightMm = Number(input.item.configuration.height_mm) || template.canvas_height_mm;
   const scaleX = widthMm / template.canvas_width_mm;
   const scaleY = heightMm / template.canvas_height_mm;
   const fontScale = Math.min(scaleX, scaleY);
-  const cropMarginMm = 5;
+  const cropMarginMm = printOutput ? 5 : 0;
   const offsetMm = bleed + cropMarginMm;
   const canvasWidth = widthMm + offsetMm * 2;
   const canvasHeight = heightMm + offsetMm * 2;
@@ -161,7 +227,7 @@ async function renderDesignPng(input: {
   const canvas = createCanvas(widthPx, heightPx);
   const context = canvas.getContext("2d");
   context.lang = "en";
-  context.fillStyle = "#ffffff";
+  context.fillStyle = printOutput ? "#ffffff" : "#fffefa";
   context.fillRect(0, 0, widthPx, heightPx);
   const textElements = Array.isArray(input.designState.textElements) ? input.designState.textElements as Record<string, unknown>[] : [];
   const imageElements = Array.isArray(input.designState.imageElements) ? input.designState.imageElements as Record<string, unknown>[] : [];
@@ -246,20 +312,22 @@ async function renderDesignPng(input: {
   const trimY = offsetMm * mmToPx;
   const trimW = widthMm * mmToPx;
   const trimH = heightMm * mmToPx;
-  const markGap = Math.max(2, dpi * 0.04);
-  const markLen = Math.max(5, dpi * 0.12);
-  context.strokeStyle = "#111111";
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(trimX - markGap - markLen, trimY); context.lineTo(trimX - markGap, trimY);
-  context.moveTo(trimX, trimY - markGap - markLen); context.lineTo(trimX, trimY - markGap);
-  context.moveTo(trimX + trimW + markGap, trimY); context.lineTo(trimX + trimW + markGap + markLen, trimY);
-  context.moveTo(trimX + trimW, trimY - markGap - markLen); context.lineTo(trimX + trimW, trimY - markGap);
-  context.moveTo(trimX - markGap - markLen, trimY + trimH); context.lineTo(trimX - markGap, trimY + trimH);
-  context.moveTo(trimX, trimY + trimH + markGap); context.lineTo(trimX, trimY + trimH + markGap + markLen);
-  context.moveTo(trimX + trimW + markGap, trimY + trimH); context.lineTo(trimX + trimW + markGap + markLen, trimY + trimH);
-  context.moveTo(trimX + trimW, trimY + trimH + markGap); context.lineTo(trimX + trimW, trimY + trimH + markGap + markLen);
-  context.stroke();
+  if (printOutput) {
+    const markGap = Math.max(2, dpi * 0.04);
+    const markLen = Math.max(5, dpi * 0.12);
+    context.strokeStyle = "#111111";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(trimX - markGap - markLen, trimY); context.lineTo(trimX - markGap, trimY);
+    context.moveTo(trimX, trimY - markGap - markLen); context.lineTo(trimX, trimY - markGap);
+    context.moveTo(trimX + trimW + markGap, trimY); context.lineTo(trimX + trimW + markGap + markLen, trimY);
+    context.moveTo(trimX + trimW, trimY - markGap - markLen); context.lineTo(trimX + trimW, trimY - markGap);
+    context.moveTo(trimX - markGap - markLen, trimY + trimH); context.lineTo(trimX - markGap, trimY + trimH);
+    context.moveTo(trimX, trimY + trimH + markGap); context.lineTo(trimX, trimY + trimH + markGap + markLen);
+    context.moveTo(trimX + trimW + markGap, trimY + trimH); context.lineTo(trimX + trimW + markGap + markLen, trimY + trimH);
+    context.moveTo(trimX + trimW, trimY + trimH + markGap); context.lineTo(trimX + trimW, trimY + trimH + markGap + markLen);
+    context.stroke();
+  }
   return sharp(Buffer.from(canvas.toBuffer("image/png"))).withMetadata({ density: dpi }).png().toBuffer();
 }
 

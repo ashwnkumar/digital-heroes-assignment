@@ -53,7 +53,8 @@ async function AdminContent() {
   });
   const phaseFourProofs: AdminProofRecord[] = [...latestProofs.values()].filter((proof) => ["pending_review", "changes_requested", "approved"].includes(proof.status)).map((proof) => {
     const item = itemById.get(proof.order_item_id); const order = orderById.get(proof.order_id);
-    return { id: proof.id, orderId: proof.order_id, orderNumber: order?.order_number ?? "Order", orderItemId: proof.order_item_id, productName: item?.product_name ?? "Order item", version: proof.version_number, status: proof.status, createdAt: proof.created_at, snapshotJson: JSON.stringify({ configuration: item?.configuration ?? {}, design_state: item?.design_state ?? {}, uploaded_artwork_path: item?.uploaded_artwork_path ?? null, uploaded_artwork_type: item?.uploaded_artwork_type ?? null }, null, 2) };
+    const proofFiles = fileData.filter((file) => file.order_id === proof.order_id && file.proof_version_id === proof.id);
+    return { id: proof.id, orderId: proof.order_id, orderNumber: order?.order_number ?? "Order", orderItemId: proof.order_item_id, productName: item?.product_name ?? "Order item", version: proof.version_number, status: proof.status, orderStage: order?.pipeline_stage ?? "ORDER", productionFilesUnlocked: proofFiles.length > 0 && proofFiles.every((file) => file.is_unlocked), createdAt: proof.created_at, snapshotJson: JSON.stringify({ configuration: item?.configuration ?? {}, design_state: item?.design_state ?? {}, uploaded_artwork_path: item?.uploaded_artwork_path ?? null, uploaded_artwork_type: item?.uploaded_artwork_type ?? null }, null, 2) };
   });
 
   const paidOrders = orders.filter((order) => order.payment_status === "paid");

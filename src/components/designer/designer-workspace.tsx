@@ -109,6 +109,31 @@ export function DesignerWorkspace({
   const artworkInputRef = useRef<HTMLInputElement>(null);
   const artworkPreviewUrlRef = useRef<string | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    void document.fonts.ready.then(() => {
+      if (cancelled) return;
+      setElements((currentElements) => currentElements.map((element) => {
+        const fit = fitPlaceholderText({
+          placeholder: {
+            width_mm: element.widthMm,
+            min_font_pt: element.minFontPt,
+            max_font_pt: element.maxFontPt,
+            default_font_pt: element.fontSizePt,
+            shrink_to_fit: element.shrinkToFit,
+            tracking_em: element.trackingEm,
+            font_family: element.fontFamily,
+          },
+          text: element.text,
+          requestedFontPt: element.fontSizePt,
+          measureTextWidthMm,
+        });
+        return { ...element, fontSizePt: fit.fontSizePt, fitsWidth: fit.fitsWidth };
+      }));
+    });
+    return () => { cancelled = true; };
+  }, [template.id]);
+
   const selectedElement = elements.find((element) => element.id === selectedElementId);
   const selectedImage = imageElements.find((element) => element.id === selectedElementId);
   const selectedCsvRow =

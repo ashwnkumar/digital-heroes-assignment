@@ -100,7 +100,7 @@ export function DesignerStage({
     const nextHeightMm = Math.max(4, (node.height() * node.scaleY()) / scaleY);
     const nextFontSizePt = Math.max(
       element.minFontPt,
-      Math.min(element.maxFontPt, (node.fontSize() * node.scaleY() * 72) / (96 * fontScale))
+      Math.min(element.maxFontPt, (node.fontSize() * node.scaleY() * 72) / (25.4 * fontScale))
     );
     const nextX = node.x() / scaleX;
     const nextY = node.y() / scaleY;
@@ -220,7 +220,7 @@ export function DesignerStage({
             )}
             {elements.map((element) => {
               const isSelected = selectedElementId === element.id;
-              const fontSizePx = (element.fontSizePt * 96 * fontScale) / 72;
+              const fontSizePx = (element.fontSizePt * 25.4 * fontScale) / 72;
 
               return (
                 <Text
