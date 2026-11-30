@@ -671,6 +671,8 @@ export function DesignerWorkspace({
             <DesignerStage
               product={product}
               template={template}
+              finishedWidthMm={initialConfig.widthMm}
+              finishedHeightMm={initialConfig.heightMm}
               elements={previewElements}
               imageElements={imageElements}
               selectedElementId={selectedElementId}

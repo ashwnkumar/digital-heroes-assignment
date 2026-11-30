@@ -5,7 +5,6 @@ import Konva from "konva";
 import { Image as KonvaImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import type { PrintTemplate, Product } from "@/types/database";
 import {
-  clampDragPositionToZone,
   clampElementPositionToZone,
   type DesignerImageElement,
   type DesignerTextElement,
@@ -14,6 +13,8 @@ import {
 interface DesignerStageProps {
   product: Product;
   template: PrintTemplate;
+  finishedWidthMm: number;
+  finishedHeightMm: number;
   elements: DesignerTextElement[];
   imageElements: DesignerImageElement[];
   selectedElementId: string | null;
@@ -25,6 +26,8 @@ interface DesignerStageProps {
 export function DesignerStage({
   product,
   template,
+  finishedWidthMm,
+  finishedHeightMm,
   elements,
   imageElements,
   selectedElementId,
@@ -42,10 +45,12 @@ export function DesignerStage({
   const stageWidth = Math.min(
     containerWidth,
     760,
-    (maxStageHeight * template.canvas_width_mm) / template.canvas_height_mm
+    (maxStageHeight * finishedWidthMm) / finishedHeightMm
   );
-  const scale = stageWidth / template.canvas_width_mm;
-  const stageHeight = template.canvas_height_mm * scale;
+  const scaleX = stageWidth / template.canvas_width_mm;
+  const scaleY = (stageWidth * finishedHeightMm / finishedWidthMm) / template.canvas_height_mm;
+  const fontScale = Math.min(scaleX, scaleY);
+  const stageHeight = stageWidth * finishedHeightMm / finishedWidthMm;
   const zone = template.printable_zone;
   const selectedImage = imageElements.find((element) => element.id === selectedElementId);
 
@@ -85,18 +90,20 @@ export function DesignerStage({
 
   const clampDrag =
     (element: Pick<DesignerImageElement, "widthMm" | "heightMm" | "rotation">) =>
-    (position: { x: number; y: number }) =>
-      clampDragPositionToZone(position, element, scale, zone);
+    (position: { x: number; y: number }) => {
+      const bounded = clampElementPositionToZone({ ...element, xMm: position.x / scaleX, yMm: position.y / scaleY }, zone);
+      return { x: bounded.xMm * scaleX, y: bounded.yMm * scaleY };
+    };
 
   const handleTransformEnd = (element: DesignerTextElement, node: Konva.Text) => {
-    const nextWidthMm = Math.max(4, (node.width() * node.scaleX()) / scale);
-    const nextHeightMm = Math.max(4, (node.height() * node.scaleY()) / scale);
+    const nextWidthMm = Math.max(4, (node.width() * node.scaleX()) / scaleX);
+    const nextHeightMm = Math.max(4, (node.height() * node.scaleY()) / scaleY);
     const nextFontSizePt = Math.max(
       element.minFontPt,
-      Math.min(element.maxFontPt, (node.fontSize() * node.scaleY() * 72) / (96 * scale))
+      Math.min(element.maxFontPt, (node.fontSize() * node.scaleY() * 72) / (96 * fontScale))
     );
-    const nextX = node.x() / scale;
-    const nextY = node.y() / scale;
+    const nextX = node.x() / scaleX;
+    const nextY = node.y() / scaleY;
     node.scaleX(1);
     node.scaleY(1);
 
@@ -127,12 +134,12 @@ export function DesignerStage({
     element: DesignerImageElement,
     node: Konva.Image
   ) => {
-    const widthMm = Math.min(zone.width_mm, (node.width() * node.scaleX()) / scale);
-    const heightMm = Math.min(zone.height_mm, (node.height() * node.scaleY()) / scale);
+    const widthMm = Math.min(zone.width_mm, (node.width() * node.scaleX()) / scaleX);
+    const heightMm = Math.min(zone.height_mm, (node.height() * node.scaleY()) / scaleY);
     const boundedPosition = clampElementPositionToZone(
       {
-        xMm: node.x() / scale,
-        yMm: node.y() / scale,
+        xMm: node.x() / scaleX,
+        yMm: node.y() / scaleY,
         widthMm,
         heightMm,
         rotation: node.rotation(),
@@ -191,20 +198,20 @@ export function DesignerStage({
                   listening={false}
                 />
                 <Rect
-                  x={(zone.x_mm + product.safe_margin_mm) * scale}
-                  y={(zone.y_mm + product.safe_margin_mm) * scale}
-                  width={Math.max(0, zone.width_mm - product.safe_margin_mm * 2) * scale}
-                  height={Math.max(0, zone.height_mm - product.safe_margin_mm * 2) * scale}
+              x={(zone.x_mm + product.safe_margin_mm) * scaleX}
+              y={(zone.y_mm + product.safe_margin_mm) * scaleY}
+              width={Math.max(0, zone.width_mm - product.safe_margin_mm * 2) * scaleX}
+              height={Math.max(0, zone.height_mm - product.safe_margin_mm * 2) * scaleY}
                   stroke="#28594c"
                   strokeWidth={1}
                   dash={[3, 4]}
                   listening={false}
                 />
                 <Rect
-                  x={zone.x_mm * scale}
-                  y={zone.y_mm * scale}
-                  width={zone.width_mm * scale}
-                  height={zone.height_mm * scale}
+                  x={zone.x_mm * scaleX}
+                  y={zone.y_mm * scaleY}
+                  width={zone.width_mm * scaleX}
+                  height={zone.height_mm * scaleY}
                   stroke="#d95d24"
                   strokeWidth={1}
                   listening={false}
@@ -213,7 +220,7 @@ export function DesignerStage({
             )}
             {elements.map((element) => {
               const isSelected = selectedElementId === element.id;
-              const fontSizePx = (element.fontSizePt * 96 * scale) / 72;
+              const fontSizePx = (element.fontSizePt * 96 * fontScale) / 72;
 
               return (
                 <Text
@@ -222,10 +229,10 @@ export function DesignerStage({
                     if (node) nodeRefs.current[element.id] = node;
                     else delete nodeRefs.current[element.id];
                   }}
-                  x={element.xMm * scale}
-                  y={element.yMm * scale}
-                  width={element.widthMm * scale}
-                  height={element.heightMm * scale}
+                  x={element.xMm * scaleX}
+                  y={element.yMm * scaleY}
+                  width={element.widthMm * scaleX}
+                  height={element.heightMm * scaleY}
                   text={element.text}
                   fontSize={fontSizePx}
                   fontFamily={element.fontFamily}
@@ -234,7 +241,7 @@ export function DesignerStage({
                   verticalAlign="middle"
                   wrap="none"
                   ellipsis={!element.fitsWidth}
-                  letterSpacing={(element.trackingEm * element.fontSizePt * 96 * scale) / 72}
+                  letterSpacing={(element.trackingEm * element.fontSizePt * 96 * fontScale) / 72}
                   rotation={element.rotation}
                   draggable={!preview}
                   dragBoundFunc={clampDrag(element)}
@@ -245,8 +252,8 @@ export function DesignerStage({
                   onDragStart={() => onSelect(element.id)}
                   onDragEnd={(event) =>
                     onElementChange(element.id, {
-                      xMm: event.target.x() / scale,
-                      yMm: event.target.y() / scale,
+                      xMm: event.target.x() / scaleX,
+                      yMm: event.target.y() / scaleY,
                     })
                   }
                   onTransformEnd={(event) => handleTransformEnd(element, event.target as Konva.Text)}
@@ -264,7 +271,8 @@ export function DesignerStage({
                 <CanvasImage
                   key={element.id}
                   element={element}
-                  scale={scale}
+                  scaleX={scaleX}
+                  scaleY={scaleY}
                   preview={preview}
                   selected={isSelected}
                   onNode={(node) => {
@@ -289,10 +297,10 @@ export function DesignerStage({
                 anchorStroke="#d95d24"
                 anchorFill="#fffefa"
                 boundBoxFunc={(oldBox, newBox) => {
-                  const zoneLeft = zone.x_mm * scale;
-                  const zoneTop = zone.y_mm * scale;
-                  const zoneRight = (zone.x_mm + zone.width_mm) * scale;
-                  const zoneBottom = (zone.y_mm + zone.height_mm) * scale;
+                  const zoneLeft = zone.x_mm * scaleX;
+                  const zoneTop = zone.y_mm * scaleY;
+                  const zoneRight = (zone.x_mm + zone.width_mm) * scaleX;
+                  const zoneBottom = (zone.y_mm + zone.height_mm) * scaleY;
                   const minSize = 12;
 
                   if (
@@ -314,7 +322,7 @@ export function DesignerStage({
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          Finished size: {template.canvas_width_mm} × {template.canvas_height_mm} mm
+          Finished size: {finishedWidthMm} × {finishedHeightMm} mm
         </span>
         <span>{preview ? "Preview" : "Print area guides are shown"}</span>
       </div>
@@ -324,7 +332,8 @@ export function DesignerStage({
 
 interface CanvasImageProps {
   element: DesignerImageElement;
-  scale: number;
+  scaleX: number;
+  scaleY: number;
   preview: boolean;
   selected: boolean;
   onNode: (node: Konva.Image | null) => void;
@@ -336,7 +345,8 @@ interface CanvasImageProps {
 
 function CanvasImage({
   element,
-  scale,
+  scaleX,
+  scaleY,
   preview,
   selected,
   onNode,
@@ -362,10 +372,10 @@ function CanvasImage({
     <KonvaImage
       ref={onNode}
       image={image}
-      x={element.xMm * scale}
-      y={element.yMm * scale}
-      width={element.widthMm * scale}
-      height={element.heightMm * scale}
+      x={element.xMm * scaleX}
+      y={element.yMm * scaleY}
+      width={element.widthMm * scaleX}
+      height={element.heightMm * scaleY}
       rotation={element.rotation}
       draggable={!preview}
       dragBoundFunc={dragBoundFunc}
@@ -376,8 +386,8 @@ function CanvasImage({
       onDragStart={onSelect}
       onDragEnd={(event) =>
         onChange({
-          xMm: event.target.x() / scale,
-          yMm: event.target.y() / scale,
+          xMm: event.target.x() / scaleX,
+          yMm: event.target.y() / scaleY,
         })
       }
       onTransformEnd={(event) => onTransformEnd(event.target as Konva.Image)}

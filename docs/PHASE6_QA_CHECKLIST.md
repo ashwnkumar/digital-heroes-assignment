@@ -4,10 +4,10 @@ Run these checks against a dedicated Supabase assessment project and Stripe test
 
 ## Automated checks
 
-- [x] Unit tests: 48 tests across 7 files pass.
+- [x] Unit tests: 52 tests across 7 files pass, including print placement, custom color, uploaded logos, uploaded PDF rasterization, and readable production bundle naming.
 - [x] TypeScript: `npx tsc --noEmit` passes.
 - [x] ESLint: `npm run lint` passes.
-- [x] Production build: `npm run build` uses Next.js Webpack mode and completed successfully in the local build environment.
+- [x] Production build: `npm run build` uses Next.js Webpack mode and completed successfully after allowing the build worker to write nested `.next` prerender output in the OneDrive workspace.
 
 ## Phase 1: auth and access control
 

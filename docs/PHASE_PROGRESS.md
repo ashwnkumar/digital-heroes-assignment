@@ -3,7 +3,7 @@
 > **Purpose:** Single living progress tracker for the 48-hour build of the **Digital Heroes PRD (Level 2)** web-to-print platform. Any developer or AI agent picking up this repo can read this file + `DECISIONS.md` + `AGENTS.md` and resume immediately without re-discovering architecture, conventions, or gotchas.
 
 **Last Updated:** 2026-11-30  
-**Current Status:** **Phase 6 local automated QA and handoff documentation are complete; connected-environment QA and account-owner deployment remain.** Phase 5 is pushed to `origin/phase-5-dashboard-admin` but not merged to `main`. Phase 3 private-upload verification remains open. Reported UX polish remains intentionally deferred until all phases are complete.
+**Current Status:** **The redesign is merged to `main`; local QA and the PRD source audit are complete. Connected-environment QA and account-owner deployment remain.** Phase 3 private-upload verification remains open. The PRD E2E checklist and known manual checks are in `docs/PRD_END_TO_END_TEST_CHECKLIST.md`.
 
 ---
 
@@ -169,7 +169,7 @@ Goal: Transactional Stripe checkout, versioned proof approvals, and server-side 
 
 ---
 
-### Phase 5: Customer Dashboard & Admin Production Console — **IMPLEMENTED · MANUAL QA PENDING**
+### Phase 5: Customer Dashboard & Admin Production Console — **MERGED TO MAIN · MANUAL QA PENDING**
 
 Goal: Complete all 6 Customer Dashboard modules (PRD §10) and all 6 Admin Console capabilities (PRD §11).
 
@@ -187,30 +187,30 @@ Goal: Complete all 6 Customer Dashboard modules (PRD §10) and all 6 Admin Conso
   4. One-stage-at-a-time pipeline advancement, with approval/output checks and completion email trigger
   5. Order/revenue/throughput metrics plus Xero-shaped CSV and JSON exports
   6. Completed job archive and admin controls for account roles, product names/availability, and template names/availability
-- [ ] User-led manual QA in `docs/PHASE5_MANUAL_TEST_GUIDE.md` against the connected Supabase / Stripe test environment.
+- [ ] User-led manual QA in `docs/PHASE5_MANUAL_TEST_GUIDE.md` against the connected Supabase / Stripe test environment. Phase 5 is included in `main`.
 
 ---
 
-### Phase 6: QA, Verification, Documentation & Final Deploy — **IN PROGRESS · LOCAL CHECKS PASSED**
+### Phase 6: QA, Verification, Documentation & Final Deploy — **IN PROGRESS · SOURCE AUDIT COMPLETE, CONNECTED QA OPEN**
 
 Goal: Full verification against PRD §16 Testing Checklist and clean handover.
 
-- [x] Run local automated QA: 48 unit tests pass; TypeScript and ESLint pass; production build passes with `next build --webpack`.
+- [x] Re-run local automated QA after the print fixes: 52 tests pass across 7 files; TypeScript and ESLint pass; production build passes with Next.js Webpack mode and local fonts.
 - [x] Replace starter README with project setup, environment, schema, architecture, account, testing, and deployment guidance. Test account creation is documented; passwords are intentionally kept out of Git.
-- [x] Prepare `docs/PHASE6_QA_CHECKLIST.md` and `docs/PHASE6_DEPLOYMENT_CHECKLIST.md` for the remaining manual checks and account-owner tasks.
-- [ ] Complete connected-environment PRD §16 checks (signup/login, RBAC isolation, live pricing, designer constraints, private uploads, proofs/approval, server print/CSV output, reorder, admin pipeline, mobile/desktop, edge cases).
+- [x] Prepare `docs/PHASE6_QA_CHECKLIST.md`, `docs/PHASE6_DEPLOYMENT_CHECKLIST.md`, and `docs/PRD_END_TO_END_TEST_CHECKLIST.md` for remaining manual checks and account-owner tasks.
+- [ ] Complete connected-environment PRD §16 checks (signup/login, RBAC isolation, live pricing, designer constraints, private uploads, proofs/approval, server print/CSV output including the corrected customer artwork placement, reorder, admin pipeline, mobile/desktop, edge cases).
 - [ ] Deploy the approved code branch to the **new Vercel account** with the **new dedicated Supabase project**, configure environment variables and Stripe webhook, then smoke-test the live URL. Account/project creation and production credentials are user-owned tasks.
 
 ---
 
 ## Deferred UX Polish Backlog (Address After All Phases)
 
-Do not interrupt phase implementation for these reported usability issues. Revisit this list after all planned phases are complete, along with any issues reported in later phases. The preview issue is awaiting a user-provided photo for diagnosis.
+Review these reported usability issues during final QA. Confirm whether they were resolved in the redesign before removing them from the backlog. The preview issue was reported with screenshots in the task history.
 
-- [ ] Proof preview is currently unusable; inspect the user's forthcoming photo and improve the preview experience.
-- [ ] Print-bundle generation opens a blank tab while the API request runs, then starts the ZIP download; replace this with a smoother download interaction that does not strand the user in a blank tab.
-- [ ] ZIP download filename is difficult to read because it includes the full internal ID; provide a human-readable filename.
-- [ ] Remove or clarify the approval action shown in the admin UI after a proof has already been approved by an admin.
+- [x] Improve the proof preview: preview files use their actual generated format, and raster artwork opens inline with a full-size view.
+- [x] Replace the blank-tab print-bundle flow with a same-tab attachment download after generation completes.
+- [x] Give the downloaded ZIP and its top-level folder readable product/date names without exposing the internal order UUID.
+- [x] Clarify the post-approval admin action as **Complete order**; the admin proof controls do not offer a second approval action.
 
 ---
 

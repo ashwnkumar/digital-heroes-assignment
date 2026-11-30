@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Geist } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({
+const geist = localFont({
+  src: "../../public/fonts/space-grotesk-latin-400-normal.woff",
+  weight: "400",
   variable: "--font-geist",
-  subsets: ["latin"],
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const ibmPlexMono = localFont({
+  src: "../../public/fonts/ibm-plex-mono-latin-400-normal.woff",
+  weight: "400",
   variable: "--font-ibm-plex-mono",
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {

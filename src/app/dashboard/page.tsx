@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllPages, fetchRowsByIdBatches } from "@/lib/supabase/fetch-all-pages";
 import { formatGbp } from "@/lib/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProfileForm } from "@/components/dashboard/profile-form";
 import { ReorderButton } from "@/components/dashboard/reorder-button";
 import { ProofReview, type CustomerProof } from "@/components/proofs/proof-review";
+import { PageLoadingSkeleton } from "@/components/layout/page-loading-skeleton";
 
 type OrderRow = {
   id: string;
@@ -49,30 +51,22 @@ async function DashboardContent() {
   }
 
   const supabase = await createClient();
-  const [{ data: orderData }, { data: designsData }] = await Promise.all([
-    supabase.from("orders").select("id,order_number,pipeline_stage,payment_status,total_amount,currency,created_at").eq("user_id", profile!.id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("saved_designs").select("id,name,product_id,configuration,readiness_score,csv_row_count,last_ordered_at,updated_at").eq("user_id", profile!.id).order("updated_at", { ascending: false }).limit(100),
+  const [orders, designs] = await Promise.all([
+    fetchAllPages<OrderRow>((from, to) => supabase.from("orders").select("id,order_number,pipeline_stage,payment_status,total_amount,currency,created_at").eq("user_id", profile!.id).order("created_at", { ascending: false }).order("id").range(from, to)),
+    fetchAllPages<SavedDesignRow>((from, to) => supabase.from("saved_designs").select("id,name,product_id,configuration,readiness_score,csv_row_count,last_ordered_at,updated_at").eq("user_id", profile!.id).order("updated_at", { ascending: false }).order("id").range(from, to)),
   ]);
-  const orders = (orderData ?? []) as OrderRow[];
-  const designs = (designsData ?? []) as SavedDesignRow[];
   const orderIds = orders.map((order) => order.id);
   const designProductIds = [...new Set(designs.map((design) => design.product_id))];
-  const [{ data: proofRows }, { data: itemRows }, { data: productRows }] = await Promise.all([
-    orderIds.length
-      ? supabase.from("proof_versions").select("id,order_id,order_item_id,version_number,status,change_request_notes,created_at").in("order_id", orderIds).order("version_number", { ascending: false })
-      : Promise.resolve({ data: [] }),
-    orderIds.length
-      ? supabase.from("order_items").select("id,order_id,product_name,saved_design_id").in("order_id", orderIds)
-      : Promise.resolve({ data: [] }),
-    designProductIds.length
-      ? supabase.from("products").select("id,name,slug,is_active").in("id", designProductIds)
-      : Promise.resolve({ data: [] }),
+  const [proofRows, itemRows, productRows] = await Promise.all([
+    fetchRowsByIdBatches<{ id: string; order_id: string; order_item_id: string; version_number: number; status: string; change_request_notes: string | null; created_at: string }>(orderIds, (batch, from, to) => supabase.from("proof_versions").select("id,order_id,order_item_id,version_number,status,change_request_notes,created_at").in("order_id", batch).order("version_number", { ascending: false }).order("id").range(from, to)),
+    fetchRowsByIdBatches<{ id: string; order_id: string; product_name: string; saved_design_id: string | null }>(orderIds, (batch, from, to) => supabase.from("order_items").select("id,order_id,product_name,saved_design_id").in("order_id", batch).order("id").range(from, to)),
+    fetchRowsByIdBatches<{ id: string; name: string; slug: string; is_active: boolean }>(designProductIds, (batch, from, to) => supabase.from("products").select("id,name,slug,is_active").in("id", batch).order("id").range(from, to)),
   ]);
 
   const orderById = new Map(orders.map((order) => [order.id, order]));
-  const itemById = new Map((itemRows ?? []).map((item) => [item.id, item as { product_name: string; order_id: string; saved_design_id: string | null }]));
-  const productById = new Map((productRows ?? []).map((product) => [product.id, product as { id: string; name: string; slug: string; is_active: boolean }]));
-  const proofs: CustomerProof[] = (proofRows ?? []).map((row) => {
+  const itemById = new Map(itemRows.map((item) => [item.id, item as { product_name: string; order_id: string; saved_design_id: string | null }]));
+  const productById = new Map(productRows.map((product) => [product.id, product as { id: string; name: string; slug: string; is_active: boolean }]));
+  const proofs: CustomerProof[] = proofRows.map((row) => {
     const proof = row as { id: string; order_id: string; order_item_id: string; version_number: number; status: string; change_request_notes: string | null; created_at: string };
     return {
       id: proof.id,
@@ -83,6 +77,10 @@ async function DashboardContent() {
       notes: proof.change_request_notes,
       createdAt: proof.created_at,
     };
+  }).sort((left, right) => {
+    const priority = (status: string) => status === "pending_review" ? 0 : status === "changes_requested" ? 1 : status === "approved" ? 2 : 3;
+    const byAction = priority(left.status) - priority(right.status);
+    return byAction || Date.parse(right.createdAt) - Date.parse(left.createdAt) || right.version - left.version;
   });
   const pendingProofCount = proofs.filter((proof) => proof.status === "pending_review").length;
 
@@ -255,7 +253,7 @@ export default function DashboardPage() {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-9 sm:px-8 sm:py-12 lg:px-12">
-        <Suspense fallback={<div className="h-64 animate-pulse rounded-md border bg-card" />}>
+        <Suspense fallback={<PageLoadingSkeleton kind="dashboard" />}>
           <DashboardContent />
         </Suspense>
       </main>

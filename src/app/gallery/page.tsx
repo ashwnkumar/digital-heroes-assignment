@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { GalleryGrid } from "@/components/gallery/gallery-grid";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { PageLoadingSkeleton } from "@/components/layout/page-loading-skeleton";
 
 async function GalleryContent() {
   if (!hasSupabaseEnv()) {
@@ -68,13 +69,7 @@ export default function GalleryPage() {
 
         <section className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8 sm:py-12 lg:px-12">
           <Suspense
-            fallback={
-              <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <div key={index} className="aspect-[1.16/1] animate-pulse rounded-sm bg-muted" />
-                ))}
-              </div>
-            }
+            fallback={<PageLoadingSkeleton kind="catalog" />}
           >
             <GalleryContent />
           </Suspense>

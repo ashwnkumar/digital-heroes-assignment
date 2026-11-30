@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function BrandLogo({ dark = false }: { dark?: boolean }) {
+export function BrandLogo() {
   return (
     <Link
       href="/"
@@ -10,7 +10,7 @@ export function BrandLogo({ dark = false }: { dark?: boolean }) {
       <svg
         aria-hidden="true"
         viewBox="0 0 256 256"
-        className={`size-10 shrink-0 text-primary`}
+        className="size-10 shrink-0 text-primary"
         fill="none"
       >
         <path
@@ -19,7 +19,7 @@ export function BrandLogo({ dark = false }: { dark?: boolean }) {
         />
       </svg>
       <span className="flex flex-col leading-none">
-        <span className={`text-2xl font-semibold text-forground`}>
+        <span className="text-2xl font-semibold text-foreground">
           Print House Co.
         </span>
       </span>

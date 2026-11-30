@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     }
     fileRows.push({
       order_id: proof.order_id, order_item_id: proof.order_item_id, proof_version_id: proof.id,
-      output_folder: result.folderName, file_name: `${result.folderName}.zip`, file_type: "bundle",
+      output_folder: result.folderName, file_name: result.downloadFileName, file_type: "bundle",
       storage_path: bundlePath, dpi: (productData as Product).dpi, bleed_mm: (productData as Product).bleed_mm,
       row_index: null, is_unlocked: false,
     });
@@ -70,8 +70,8 @@ export async function POST(request: Request) {
     if (insertError) throw new Error(`Could not record generated files: ${insertError.message}`);
     const { error: unlockError } = await admin.rpc("set_production_files_unlocked", { p_proof_id: proof.id, p_unlocked: true });
     if (unlockError) throw new Error(`Files were generated but the approval gate could not unlock them: ${unlockError.message}`);
-    const { data: signed } = await admin.storage.from("production-outputs").createSignedUrl(bundlePath, 60 * 10);
-    return Response.json({ success: true, folderName: result.folderName, fileCount: result.outputs.length, downloadUrl: signed?.signedUrl ?? null });
+    const { data: signed } = await admin.storage.from("production-outputs").createSignedUrl(bundlePath, 60 * 10, { download: result.downloadFileName });
+    return Response.json({ success: true, folderName: result.folderName, downloadFileName: result.downloadFileName, fileCount: result.outputs.length, downloadUrl: signed?.signedUrl ?? null });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not generate print output.";
     return Response.json({ error: message }, { status: 500 });

@@ -4,10 +4,10 @@ This runbook separates local preparation from account-owner steps. Do not deploy
 
 ## Current handoff state
 
-- Phase 5 is pushed to `origin/phase-5-dashboard-admin`.
-- Phase 5 has not been merged into `main`. Choose that pushed branch for a preview deployment, or merge it into the intended production branch after review. Do not assume `main` contains Phase 5.
-- Local automated checks have passed: 48 unit tests, TypeScript, and ESLint. Production build and connected-environment/manual checks remain.
-- Phase 3 private finished-art upload verification remains open.
+- The redesign branch has been merged and pushed to `main`; deploy the approved `main` commit after review.
+- Current local verification: 52 tests pass across 7 files; TypeScript and ESLint pass; `npm run build` succeeds with Next.js Webpack mode and local fonts.
+- Connected-environment/manual checks remain. Phase 3 private finished-art upload verification remains open.
+- See `PRD_END_TO_END_TEST_CHECKLIST.md` for the source-audit findings and end-to-end runbook.
 
 ## Account-owner tasks
 
@@ -88,7 +88,7 @@ Copy the endpoint’s signing secret into Vercel as `STRIPE_WEBHOOK_SECRET`, the
 ## Deployment and smoke test
 
 1. Confirm Vercel uses Node.js 20.9 or newer and the repository’s default Next.js build command (`npm run build`).
-2. Choose the intended deployment source: the Phase 5 branch for a preview, or the approved production branch after its changes are merged.
+2. Choose the approved `main` commit for deployment, or use a preview deployment to validate it first.
 3. Deploy and confirm the Vercel build succeeds. After changing any environment variable, create a new deployment.
 4. Create/sign in with the customer account and confirm the dashboard, storefront, and an invoice for a paid test order load.
 5. Run a Stripe test-mode checkout and confirm the webhook creates exactly one paid GBP order and proof version 1.

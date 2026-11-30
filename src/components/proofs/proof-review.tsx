@@ -5,6 +5,7 @@ import { CheckCircle2, LoaderCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 
 export interface CustomerProof {
@@ -19,7 +20,7 @@ export interface CustomerProof {
 
 export function ProofReview({ proofs }: { proofs: CustomerProof[] }) {
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
+  const [previews, setPreviews] = useState<Record<string, { url: string; isPdf: boolean }>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Record<string, string>>({});
 
@@ -27,9 +28,9 @@ export function ProofReview({ proofs }: { proofs: CustomerProof[] }) {
     setBusyId(proofId);
     try {
       const response = await fetch(`/api/proofs/${proofId}/preview`);
-      const data = await response.json() as { url?: string; error?: string };
+      const data = await response.json() as { url?: string; isPdf?: boolean; error?: string };
       if (!response.ok || !data.url) throw new Error(data.error ?? "Could not open proof preview.");
-      setPreviewUrls((current) => ({ ...current, [proofId]: data.url! }));
+      setPreviews((current) => ({ ...current, [proofId]: { url: data.url!, isPdf: Boolean(data.isPdf) } }));
       setMessages((current) => ({ ...current, [proofId]: "Proof preview is ready." }));
     } catch (error) {
       setMessages((current) => ({ ...current, [proofId]: error instanceof Error ? error.message : "Could not open preview." }));
@@ -65,7 +66,29 @@ export function ProofReview({ proofs }: { proofs: CustomerProof[] }) {
       </CardHeader>
       <CardContent className="space-y-4 px-5 py-5">
         {proof.notes && <p className="border-l-2 border-primary pl-3 text-sm leading-6">{proof.notes}</p>}
-        {!previewUrls[proof.id] ? <Button type="button" variant="outline" className="self-start" disabled={busyId === proof.id} onClick={() => void loadPreview(proof.id)}>{busyId === proof.id && <LoaderCircle className="mr-2 size-4 animate-spin" />}View proof</Button> : <iframe title={`Proof version ${proof.version} preview`} src={previewUrls[proof.id]} className="h-[420px] w-full rounded-sm border bg-white" />}
+        {!previews[proof.id] ? <Button type="button" variant="outline" className="self-start" disabled={busyId === proof.id} onClick={() => void loadPreview(proof.id)}>{busyId === proof.id && <LoaderCircle className="mr-2 size-4 animate-spin" />}View proof</Button> : <Dialog>
+          <DialogTrigger asChild>
+            <button type="button" className="group block w-full overflow-hidden rounded-md border bg-muted/30 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" aria-label={`Open full-size proof preview for ${proof.productName}`}>
+              {previews[proof.id].isPdf ? <iframe title={`Proof version ${proof.version} preview`} src={previews[proof.id].url} className="pointer-events-none h-[320px] w-full rounded-sm bg-white" /> : <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={previews[proof.id].url} alt={`Print artwork for ${proof.productName}, order ${proof.orderNumber}`} className="mx-auto max-h-[360px] max-w-full object-contain" />
+              </>}
+              <span className="mt-2 block text-center text-xs text-muted-foreground group-hover:text-foreground">Select artwork to view it full size</span>
+            </button>
+          </DialogTrigger>
+          <DialogContent className="flex max-h-[94vh] w-[calc(100vw-2rem)] max-w-6xl flex-col gap-3 overflow-hidden p-4 sm:p-6">
+            <DialogHeader>
+              <DialogTitle>{proof.productName}</DialogTitle>
+              <DialogDescription>Order {proof.orderNumber} · Version {proof.version}</DialogDescription>
+            </DialogHeader>
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-md border bg-muted/20 p-2 sm:p-4">
+              {previews[proof.id].isPdf ? <iframe title={`Full-size proof version ${proof.version}`} src={previews[proof.id].url} className="h-[76vh] w-full bg-white" /> : <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={previews[proof.id].url} alt={`Full-size print artwork for ${proof.productName}, order ${proof.orderNumber}`} className="max-h-[76vh] max-w-full object-contain" />
+              </>}
+            </div>
+          </DialogContent>
+        </Dialog>}
         {proof.status === "pending_review" && <>
           <div className="space-y-2">
             <label htmlFor={`proof-notes-${proof.id}`} className="text-sm font-medium">Would you like anything changed?</label>

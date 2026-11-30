@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { PageLoadingSkeleton } from "@/components/layout/page-loading-skeleton";
 import { Button } from "@/components/ui/button";
 import { ProductConfigurator } from "@/components/configurator/product-configurator";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
@@ -132,13 +133,7 @@ async function ConfigurePageShell({ params }: PageProps) {
       <main className="flex-1">
         <section className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
           <Suspense
-            fallback={
-              <div className="grid gap-8 lg:grid-cols-[0.8fr_1fr_320px]">
-                <div className="aspect-[1.2/1] animate-pulse rounded-md bg-muted" />
-                <div className="h-[460px] animate-pulse rounded-md bg-muted" />
-                <div className="h-80 animate-pulse rounded-md bg-muted" />
-              </div>
-            }
+            fallback={<PageLoadingSkeleton kind="catalog" />}
           >
             <ConfiguratorContent divisionSlug={divisionSlug} />
           </Suspense>
@@ -153,18 +148,7 @@ async function ConfigurePageShell({ params }: PageProps) {
 export default function ConfigurePage(props: PageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="min-h-screen bg-background">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-            <div className="h-10 w-64 animate-pulse rounded-md bg-muted" />
-            <div className="mt-8 grid gap-6 lg:grid-cols-[0.8fr_1fr_320px]">
-              <div className="aspect-[1.2/1] animate-pulse rounded-md bg-muted" />
-              <div className="h-96 animate-pulse rounded-md bg-muted" />
-              <div className="h-80 animate-pulse rounded-md bg-muted" />
-            </div>
-          </div>
-        </div>
-      }
+      fallback={<PageLoadingSkeleton kind="catalog" />}
     >
       <ConfigurePageShell {...props} />
     </Suspense>

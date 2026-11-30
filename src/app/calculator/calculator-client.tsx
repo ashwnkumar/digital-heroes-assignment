@@ -126,7 +126,7 @@ export function CalculatorClient() {
                 )}
               </div>
               <div className="mt-2 divide-y border-y">
-                {product.tiers.filter((tier) => tier.discount_pct > 0).map((tier) => {
+                {[...product.tiers].filter((tier) => tier.discount_pct > 0).sort((a, b) => a.min_qty - b.min_qty).map((tier) => {
                   const active = pricing.applicableDiscountPct === tier.discount_pct;
                   return (
                     <Button
@@ -159,7 +159,7 @@ export function CalculatorClient() {
             <span className="text-3xl font-semibold tracking-[-0.05em] text-primary">{formatGbp(pricing.lineIncVat)}</span>
           </div>
           <div className="space-y-2 text-sm">
-            <PriceRow label="Price per item" value={formatGbp(pricing.unitPriceExVat)} />
+            <PriceRow label="Price per item after savings" value={formatGbp(pricing.unitPriceAfterDiscount)} />
             <PriceRow label="Setup" value={formatGbp(pricing.setupFee)} />
             {pricing.applicableDiscountPct > 0 && <PriceRow label={`Quantity saving (${pricing.applicableDiscountPct}%)`} value={`-${formatGbp(pricing.savingsVsFullPrice)}`} />}
             <PriceRow label="Subtotal" value={formatGbp(pricing.lineExVat)} />

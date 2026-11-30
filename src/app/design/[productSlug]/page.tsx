@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { PageLoadingSkeleton } from "@/components/layout/page-loading-skeleton";
 import { Button } from "@/components/ui/button";
 import { DesignerWorkspace } from "@/components/designer/designer-workspace";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
@@ -215,14 +216,7 @@ function parseQueryString(value: string | string[] | undefined): string | undefi
 export default function DesignPage(props: PageProps) {
   return (
     <Suspense
-      fallback={
-        <div className="min-h-screen bg-background">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-            <div className="h-10 w-64 animate-pulse rounded-md bg-muted" />
-            <div className="mt-8 h-[34rem] animate-pulse rounded-lg border bg-card" />
-          </div>
-        </div>
-      }
+      fallback={<PageLoadingSkeleton kind="designer" />}
     >
       <DesignerPageContent {...props} />
     </Suspense>
