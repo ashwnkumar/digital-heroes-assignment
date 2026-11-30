@@ -22,8 +22,7 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
     return (
       <PageFrame productSlug={productSlug}>
         <CatalogueMessage>
-          Add your Supabase keys, run the schema migration and seed the
-          catalogue before opening the designer.
+          We’re preparing the online design studio. Please try again shortly.
         </CatalogueMessage>
       </PageFrame>
     );
@@ -50,8 +49,7 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
     return (
       <PageFrame productSlug={productSlug}>
         <CatalogueMessage>
-          The product could not be loaded. Check the Supabase catalogue and try
-          again.
+          We couldn’t open this product right now. Please try again shortly.
         </CatalogueMessage>
       </PageFrame>
     );
@@ -62,10 +60,7 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
     return (
       <PageFrame productSlug={productSlug}>
         <CatalogueMessage>
-          GBP pricing is not ready because the database is missing the VAT
-          field. Apply{" "}
-          <code>supabase/migrations/0007_gbp_vat_checkout.sql</code>,
-          then rerun <code>supabase/seed.sql</code>.
+          Pricing for this product is being updated. Please try again shortly.
         </CatalogueMessage>
       </PageFrame>
     );
@@ -75,7 +70,7 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
     return (
       <PageFrame productSlug={productSlug}>
         <CatalogueMessage>
-          This product does not support browser-based design.
+          Online design is not available for this product yet. Browse the other products to continue.
         </CatalogueMessage>
       </PageFrame>
     );
@@ -99,8 +94,7 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
     return (
       <PageFrame productSlug={productSlug}>
         <CatalogueMessage>
-          The design template could not be loaded. Check the Supabase catalogue
-          and try again.
+          We couldn’t open the design area right now. Please try again shortly.
         </CatalogueMessage>
       </PageFrame>
     );
@@ -110,7 +104,7 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
     return (
       <PageFrame productSlug={productSlug}>
         <CatalogueMessage>
-          No active design template is available for this product yet.
+          The design area for this product is not available yet. Please try again later.
         </CatalogueMessage>
       </PageFrame>
     );
@@ -145,7 +139,7 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
   };
 
   return (
-    <PageFrame productSlug={productSlug}>
+    <PageFrame productSlug={productSlug} productName={product.name}>
       <DesignerWorkspace product={product} template={template} initialConfig={config} />
     </PageFrame>
   );
@@ -153,32 +147,34 @@ async function DesignerPageContent({ params, searchParams }: PageProps) {
 
 function PageFrame({
   productSlug,
+  productName,
   children,
 }: {
   productSlug: string;
+  productName?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1">
-        <section className="border-b border-border bg-secondary/40 py-8">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <Button asChild variant="ghost" size="sm" className="font-mono text-xs">
-              <Link href="/#divisions">
-                <ArrowLeft className="mr-1 size-3.5" />
-                Browse products
+        <section className="border-b border-border bg-[#f3f1ec] py-8 sm:py-10">
+          <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+            <Button asChild variant="link" className="-ml-3 h-auto p-0 text-sm text-muted-foreground">
+              <Link href="/#products">
+                <ArrowLeft className="mr-2 size-4" />
+                Back to products
               </Link>
             </Button>
-            <p className="mt-4 font-mono text-xs uppercase tracking-[0.20em] text-primary">
-              Artwork Designer
-            </p>
-            <h1 className="mt-1 font-heading text-3xl font-bold capitalize sm:text-4xl">
-              {productSlug.replace(/-/g, " ")}
+            <h1 className="mt-6 max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.045em] sm:text-5xl">
+              Design your {productName ?? formatProductName(productSlug)}
             </h1>
+            <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
+              Add your text or artwork, then check the preview before you order.
+            </p>
           </div>
         </section>
-        <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <section className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8 lg:px-12">
           {children}
         </section>
       </main>
@@ -189,10 +185,14 @@ function PageFrame({
 
 function CatalogueMessage({ children }: { children: React.ReactNode }) {
   return (
-    <div role="alert" className="rounded-lg border border-dashed border-border bg-card p-8 text-center">
-      <p className="text-sm text-muted-foreground">{children}</p>
+    <div role="alert" className="max-w-2xl border-y py-7">
+      <p className="text-base leading-7 text-muted-foreground">{children}</p>
     </div>
   );
+}
+
+function formatProductName(slug: string) {
+  return slug.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function parseBoundedNumber(

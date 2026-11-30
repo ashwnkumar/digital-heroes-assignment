@@ -37,22 +37,37 @@ export function DesignerStage({
   const transformerRef = useRef<Konva.Transformer>(null);
   const nodeRefs = useRef<Record<string, Konva.Node>>({});
   const [containerWidth, setContainerWidth] = useState(640);
-  const stageWidth = Math.min(containerWidth, 760);
+  const [viewportHeight, setViewportHeight] = useState(900);
+  const maxStageHeight = Math.max(360, viewportHeight - 260);
+  const stageWidth = Math.min(
+    containerWidth,
+    760,
+    (maxStageHeight * template.canvas_width_mm) / template.canvas_height_mm
+  );
   const scale = stageWidth / template.canvas_width_mm;
   const stageHeight = template.canvas_height_mm * scale;
   const zone = template.printable_zone;
   const selectedImage = imageElements.find((element) => element.id === selectedElementId);
 
   useEffect(() => {
+    const updateViewportHeight = () => setViewportHeight(window.innerHeight);
+    updateViewportHeight();
+    window.addEventListener("resize", updateViewportHeight);
+
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) {
+      return () => window.removeEventListener("resize", updateViewportHeight);
+    }
 
     const resizeObserver = new ResizeObserver(([entry]) => {
       setContainerWidth(Math.max(240, entry.contentRect.width));
     });
 
     resizeObserver.observe(container);
-    return () => resizeObserver.disconnect();
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateViewportHeight);
+    };
   }, []);
 
   useEffect(() => {
@@ -138,7 +153,7 @@ export function DesignerStage({
   return (
     <div
       ref={containerRef}
-      className="w-full overflow-hidden rounded-md border border-border bg-[#e8e5de] p-3 sm:p-5"
+      className="w-full overflow-hidden border border-border bg-muted p-3 sm:p-5"
       onClick={(event) => {
         if (event.target === event.currentTarget) onSelect(null);
       }}
@@ -297,11 +312,11 @@ export function DesignerStage({
           </Layer>
         </Stage>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          {template.canvas_width_mm} × {template.canvas_height_mm} mm · {product.dpi} DPI
+          Finished size: {template.canvas_width_mm} × {template.canvas_height_mm} mm
         </span>
-        <span>{preview ? "Proof preview" : "Bleed · printable · safe guides"}</span>
+        <span>{preview ? "Preview" : "Print area guides are shown"}</span>
       </div>
     </div>
   );

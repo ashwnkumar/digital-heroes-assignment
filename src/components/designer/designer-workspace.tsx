@@ -18,11 +18,12 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { calculatePrice } from "@/lib/pricing";
 import { formatGbp } from "@/lib/currency";
 import {
@@ -87,6 +88,7 @@ export function DesignerWorkspace({
     elements[0]?.id ?? null
   );
   const [preview, setPreview] = useState(false);
+  const [activeTab, setActiveTab] = useState("edit");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<Record<string, string>[]>([]);
   const [csvMapping, setCsvMapping] = useState<Record<string, string>>({});
@@ -122,6 +124,12 @@ export function DesignerWorkspace({
     (element) => element.id === selectedElementId
   );
   const previewMode = preview || selectedCsvRow !== null;
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    if (value !== "data" && selectedCsvRow !== null) {
+      setCsvPreviewRowIndex(null);
+    }
+  };
   const signInHref = `/login?redirectTo=${encodeURIComponent(
     `/design/${product.slug}?w=${initialConfig.widthMm}&h=${initialConfig.heightMm}&qty=${initialConfig.quantity}&mat=${encodeURIComponent(initialConfig.materialId)}`
   )}`;
@@ -139,7 +147,6 @@ export function DesignerWorkspace({
     vatRate: product.vat_rate,
     volumeTiers: product.volume_tiers,
   });
-  const vatRatePercent = Math.round(product.vat_rate * 100);
   const updateElement = (
     elementId: string,
     changes: Partial<DesignerTextElement>
@@ -209,6 +216,7 @@ export function DesignerWorkspace({
     setElements((current) => [...current, element]);
     setSelectedElementId(id);
     setPreview(false);
+    setActiveTab("edit");
   };
 
   const handleImageUpload = async (file?: File) => {
@@ -255,6 +263,7 @@ export function DesignerWorkspace({
     setSelectedElementId(id);
     setCsvPreviewRowIndex(null);
     setPreview(false);
+    setActiveTab("edit");
   };
 
   const updateImageElement = (
@@ -320,8 +329,8 @@ export function DesignerWorkspace({
     if (!file) return;
 
     const validation = validateFinishedArtwork(file);
-    if (validation.format === null) {
-      setMessage(validation.error);
+      if (validation.format === null) {
+        setMessage("Choose a valid PDF, SVG, AI, or PNG artwork file.");
       return;
     }
 
@@ -334,12 +343,12 @@ export function DesignerWorkspace({
       } = await supabase.auth.getUser();
 
       if (authError && authError.name !== "AuthSessionMissingError") {
-        setMessage(`Could not verify your account: ${authError.message}`);
+        setMessage("We couldn’t verify your account. Please try again.");
         return;
       }
       if (!user || authError?.name === "AuthSessionMissingError") {
         setAuthRequired(true);
-        setMessage("Sign in to upload artwork to your private account storage.");
+        setMessage("Sign in to upload artwork to your account.");
         return;
       }
 
@@ -353,7 +362,7 @@ export function DesignerWorkspace({
         });
 
       if (uploadError) {
-        setMessage(`Artwork upload failed: ${uploadError.message}`);
+        setMessage("We couldn’t upload your artwork. Please try again.");
         return;
       }
 
@@ -364,13 +373,13 @@ export function DesignerWorkspace({
         format: validation.format,
         size: file.size,
       });
-      setMessage("Artwork uploaded to private storage.");
+      setMessage("Your artwork is ready to use.");
     } catch (error) {
       console.error("Artwork upload failed", error);
       setMessage(
         error instanceof Error
-          ? `Artwork upload failed: ${error.message}`
-          : "Artwork upload failed. Check your connection and try again."
+          ? "We couldn’t upload your artwork. Please check your connection and try again."
+          : "We couldn’t upload your artwork. Please try again."
       );
     } finally {
       setIsUploadingArtwork(false);
@@ -397,12 +406,12 @@ export function DesignerWorkspace({
       } = await supabase.auth.getUser();
 
       if (authError && authError.name !== "AuthSessionMissingError") {
-        setMessage(`Could not verify your account: ${authError.message}`);
+        setMessage("We couldn’t verify your account. Please try again.");
         return;
       }
       if (!user || authError?.name === "AuthSessionMissingError") {
         setAuthRequired(true);
-        setMessage("Sign in to save this design to your account.");
+        setMessage("Sign in to save this design.");
         return;
       }
 
@@ -423,11 +432,9 @@ export function DesignerWorkspace({
         if (!path) {
           const file = imageFiles[image.id];
           if (!file) {
-            const cleanupError = await removeUploadedFiles(supabase, uploadedImagePaths);
+            await removeUploadedFiles(supabase, uploadedImagePaths);
             setMessage(
-              cleanupError
-                ? `The image "${image.label}" is no longer available. Temporary uploads could not be cleaned up: ${cleanupError.message}`
-                : `The image "${image.label}" is no longer available. Remove and add it again before saving.`
+              `The image “${image.label}” is no longer available. Please remove it and add it again.`
             );
             return;
           }
@@ -442,11 +449,9 @@ export function DesignerWorkspace({
             });
 
           if (uploadError) {
-            const cleanupError = await removeUploadedFiles(supabase, uploadedImagePaths);
+            await removeUploadedFiles(supabase, uploadedImagePaths);
             setMessage(
-              cleanupError
-                ? `Could not save image "${image.label}": ${uploadError.message}. Temporary uploads could not be cleaned up: ${cleanupError.message}`
-                : `Could not save image "${image.label}": ${uploadError.message}`
+              `We couldn’t save “${image.label}”. Please try again.`
             );
             return;
           }
@@ -502,18 +507,16 @@ export function DesignerWorkspace({
         .single();
 
       if (saveError || !savedDesign) {
-        const cleanupError = await removeUploadedFiles(supabase, uploadedImagePaths);
+        await removeUploadedFiles(supabase, uploadedImagePaths);
         setMessage(
-          cleanupError
-            ? `Could not save the design: ${saveError?.message ?? "No saved design was returned"}. Temporary image uploads could not be cleaned up: ${cleanupError.message}`
-            : `Could not save the design: ${saveError?.message ?? "No saved design was returned"}`
+          "We couldn’t save your design. Please try again."
         );
         return;
       }
 
       setImageStoragePaths((current) => ({ ...current, ...newImageStoragePaths }));
       if (!continueToCheckout) {
-        setMessage("Design saved to your account.");
+        setMessage("Your design has been saved.");
         return;
       }
 
@@ -526,7 +529,7 @@ export function DesignerWorkspace({
         });
       } catch (error) {
         console.error("Could not request Stripe checkout", error);
-        setMessage("Design saved, but checkout could not be started. Check your connection and try again.");
+        setMessage("Your design is saved, but checkout couldn’t be opened. Check your connection and try again.");
         return;
       }
 
@@ -535,16 +538,12 @@ export function DesignerWorkspace({
         checkoutResult = await checkoutResponse.json();
       } catch (error) {
         console.error("Stripe checkout returned an invalid response", error);
-        setMessage("Design saved, but checkout returned an invalid response. Try again.");
+        setMessage("Your design is saved, but checkout couldn’t be opened. Please try again.");
         return;
       }
 
       if (!checkoutResponse.ok || !isCheckoutRedirect(checkoutResult)) {
-        setMessage(
-          `Design saved, but checkout could not be started: ${
-            getCheckoutError(checkoutResult) ?? "Please try again."
-          }`
-        );
+        setMessage("Your design is saved, but checkout couldn’t be opened. Please try again.");
         return;
       }
 
@@ -553,8 +552,8 @@ export function DesignerWorkspace({
       console.error("Design save failed", error);
       setMessage(
         error instanceof Error
-          ? `Could not save the design: ${error.message}`
-          : "Could not save the design. Check your connection and try again."
+          ? "We couldn’t save your design. Please try again."
+          : "We couldn’t save your design. Please check your connection and try again."
       );
     } finally {
       setIsSavingDesign(false);
@@ -579,7 +578,7 @@ export function DesignerWorkspace({
     setMessage(null);
     if (!file) return;
     if (file.size > MAX_CSV_BYTES) {
-      setMessage("CSV files must be 5 MB or smaller.");
+      setMessage("Choose a CSV file smaller than 5 MB.");
       return;
     }
 
@@ -590,15 +589,15 @@ export function DesignerWorkspace({
       skipEmptyLines: "greedy",
     });
     if (result.errors.length > 0) {
-      setMessage(`Could not read CSV: ${result.errors[0].message}`);
+      setMessage("We couldn’t read this file. Check that it is a valid CSV and try again.");
       return;
     }
     if (!result.meta.fields?.length || result.data.length === 0) {
-      setMessage("The CSV needs a header row and at least one data row.");
+      setMessage("Add a header row and at least one item to your CSV file.");
       return;
     }
     if (result.data.length > 500) {
-      setMessage("CSV production merge is limited to 500 rows per order.");
+      setMessage("A single order can include up to 500 items from a CSV file.");
       return;
     }
 
@@ -606,7 +605,7 @@ export function DesignerWorkspace({
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       setAuthRequired(true);
-      setMessage("Sign in before uploading CSV data for production.");
+      setMessage("Sign in to upload a CSV file.");
       return;
     }
 
@@ -615,7 +614,7 @@ export function DesignerWorkspace({
       .from("artwork-uploads")
       .upload(csvPath, file, { contentType: "text/csv", upsert: false });
     if (csvUploadError) {
-      setMessage(`Could not securely upload the CSV for production: ${csvUploadError.message}`);
+      setMessage("We couldn’t upload this file. Please check your connection and try again.");
       return;
     }
 
@@ -625,60 +624,69 @@ export function DesignerWorkspace({
     setCsvRowCount(result.data.length);
     setCsvMapping({});
     setCsvPreviewRowIndex(null);
-    setMessage(`Loaded ${result.data.length} CSV rows. Showing the first five.`);
+    setMessage(`Your file has ${result.data.length} items. The first five are shown below.`);
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <div>
-          <p className="font-mono text-xs text-muted-foreground">
-            TEMPLATE · {template.name}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {template.description ?? "Edit each text field within the marked printable area."}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="font-mono text-xs">
-            {getDesignerReadinessScore(previewElements)}% ready
-          </Badge>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (selectedCsvRow !== null) {
-                setCsvPreviewRowIndex(null);
-                setPreview(false);
-              } else {
-                setPreview((current) => !current);
-              }
-            }}
-            aria-pressed={previewMode}
-          >
-            {previewMode ? <EyeOff className="mr-1.5 size-3.5" /> : <Eye className="mr-1.5 size-3.5" />}
-            {previewMode ? "Edit design" : "Proof preview"}
-          </Button>
-        </div>
+    <div className="space-y-8">
+      <div className="border-b border-border pb-5">
+        <h2 className="text-xl font-semibold tracking-tight">Build your design</h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+          Make changes on the sheet, then work through the options to prepare your order.
+        </p>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,0.8fr)]">
-        <section aria-label="Design canvas" className="min-w-0 space-y-3">
-          <DesignerStage
-            product={product}
-            template={template}
-            elements={previewElements}
-            imageElements={imageElements}
-            selectedElementId={selectedElementId}
-            preview={previewMode}
-            onSelect={setSelectedElementId}
-            onElementChange={updateElement}
-            onImageChange={updateImageElement}
-          />
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] xl:gap-14">
+        <section
+          aria-label="Design preview"
+          className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-[11px] text-muted-foreground">
-              Drag, resize, or rotate artwork. All elements stay inside the printable zone.
+            <div>
+              <h3 className="text-base font-semibold">Live preview</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Select text or artwork on the sheet to edit it.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (selectedCsvRow !== null) {
+                  setCsvPreviewRowIndex(null);
+                  setPreview(false);
+                } else {
+                  setPreview((current) => !current);
+                }
+              }}
+              aria-pressed={previewMode}
+            >
+              {previewMode ? <EyeOff className="mr-1.5 size-3.5" /> : <Eye className="mr-1.5 size-3.5" />}
+              {previewMode ? "Back to editing" : "Preview"}
+            </Button>
+          </div>
+
+          <div className="py-1">
+            <DesignerStage
+              product={product}
+              template={template}
+              elements={previewElements}
+              imageElements={imageElements}
+              selectedElementId={selectedElementId}
+              preview={previewMode}
+              onSelect={(elementId) => {
+                setSelectedElementId(elementId);
+                setCsvPreviewRowIndex(null);
+                setActiveTab("edit");
+              }}
+              onElementChange={updateElement}
+              onImageChange={updateImageElement}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm leading-6 text-muted-foreground">
+              {previewMode ? "Previewing your artwork" : "Drag items to position them"}
             </p>
             <Button
               type="button"
@@ -693,397 +701,417 @@ export function DesignerWorkspace({
           </div>
         </section>
 
-        <aside className="space-y-5">
-          <section className="space-y-2 rounded-lg border border-border bg-card p-4">
-            <h2 className="font-heading text-sm font-semibold">Text elements</h2>
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-              {elements.map((element) => (
-                <Button
-                  key={element.id}
-                  type="button"
-                  variant={selectedElementId === element.id ? "secondary" : "outline"}
-                  className="min-h-11 justify-start"
-                  aria-pressed={selectedElementId === element.id}
-                  onClick={() => {
-                    setSelectedElementId(element.id);
-                    setPreview(false);
-                  }}
-                >
-                  <span className="truncate">{element.label}</span>
-                  {!element.fitsWidth && (
-                    <span className="ml-auto font-mono text-[10px] text-destructive">
-                      overflow
-                    </span>
-                  )}
-                </Button>
-              ))}
-            </div>
-          </section>
-
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <div>
-              <h2 className="font-heading text-sm font-semibold">Logo / image</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                PNG, JPEG, or WebP · up to 5 MB · local canvas preview only.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full"
-              disabled={previewMode}
-              onClick={() => imageInputRef.current?.click()}
-            >
-              <ImagePlus className="mr-1.5 size-4" />
-              Add logo / image
-            </Button>
-            <input
-              ref={imageInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              disabled={previewMode}
-              onChange={(event) => {
-                const input = event.currentTarget;
-                void handleImageUpload(input.files?.[0]).finally(() => {
-                  input.value = "";
-                });
-              }}
-            />
-            {imageElements.length > 0 && (
-              <div className="space-y-2">
-                {imageElements.map((image) => (
-                  <Button
-                    key={image.id}
-                    type="button"
-                    variant={selectedImage?.id === image.id ? "secondary" : "outline"}
-                    className="min-h-11 w-full justify-start"
-                    aria-pressed={selectedImage?.id === image.id}
-                    onClick={() => {
-                      setSelectedElementId(image.id);
-                      setPreview(false);
-                    }}
-                  >
-                    <span className="truncate">{image.label}</span>
-                  </Button>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <div>
-              <h2 className="font-heading text-sm font-semibold">Finished artwork</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                PDF, SVG, AI, or PNG · up to {MAX_FINISHED_ARTWORK_BYTES / (1024 * 1024)} MB · uploaded privately to your account.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full"
-              disabled={isUploadingArtwork}
-              onClick={() => artworkInputRef.current?.click()}
-            >
-              <Upload className="mr-1.5 size-4" />
-              {isUploadingArtwork ? "Uploading artwork…" : "Upload finished artwork"}
-            </Button>
-            <input
-              ref={artworkInputRef}
-              type="file"
-              accept=".pdf,.svg,.ai,.png,application/pdf,image/svg+xml,image/png,application/postscript,application/illustrator,application/vnd.adobe.illustrator"
-              className="sr-only"
-              disabled={isUploadingArtwork}
-              onChange={(event) => {
-                const input = event.currentTarget;
-                void handleFinishedArtworkUpload(input.files?.[0]).finally(() => {
-                  input.value = "";
-                });
-              }}
-            />
-            {uploadedArtwork && (
-              <div className="space-y-2 rounded-md border border-border p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{uploadedArtwork.fileName}</p>
-                    <p className="font-mono text-[10px] text-muted-foreground">
-                      {(uploadedArtwork.size / (1024 * 1024)).toFixed(2)} MB · private upload
-                    </p>
-                  </div>
-                  <Badge variant="outline" className="font-mono text-[10px]">
-                    {uploadedArtwork.format.toUpperCase()}
-                  </Badge>
+        <aside className="min-w-0">
+          <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+            <TabsList variant="line" className="mb-5 w-full justify-start rounded-none border-b p-0">
+              <TabsTrigger value="edit">Content</TabsTrigger>
+              <TabsTrigger value="artwork">Artwork</TabsTrigger>
+              {product.supports_csv_merge && <TabsTrigger value="data">Spreadsheet</TabsTrigger>}
+              <TabsTrigger value="order">Order</TabsTrigger>
+            </TabsList>
+            <TabsContent value="edit" className="space-y-4">
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Text on your design</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Choose a line to change its wording, style, or position.
+                  </p>
                 </div>
-                {artworkPreviewUrl && uploadedArtwork.format !== "ai" ? (
-                  uploadedArtwork.format === "pdf" ? (
-                    <iframe
-                      title={`Preview of ${uploadedArtwork.fileName}`}
-                      src={artworkPreviewUrl}
-                      className="h-64 w-full rounded-md border border-border bg-white"
-                    />
-                  ) : (
-                    <div className="flex h-48 items-center justify-center overflow-hidden rounded-md border border-border bg-white p-2">
-                      {/* Image context prevents SVG preview scripts from executing. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={artworkPreviewUrl}
-                        alt={`Preview of ${uploadedArtwork.fileName}`}
-                        className="max-h-full max-w-full object-contain"
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                  {elements.map((element) => (
+                    <Button
+                      key={element.id}
+                      type="button"
+                      variant={selectedElementId === element.id ? "secondary" : "outline"}
+                      className="min-h-11 justify-start"
+                      aria-pressed={selectedElementId === element.id}
+                      onClick={() => {
+                        setSelectedElementId(element.id);
+                        setCsvPreviewRowIndex(null);
+                        setPreview(false);
+                      }}
+                    >
+                      <span className="truncate">{element.label}</span>
+                      {!element.fitsWidth && (
+                        <span className="ml-auto text-xs text-destructive">
+                          Too long
+                        </span>
+                      )}
+                    </Button>
+                  ))}
+                </div>
+              </section>
+
+              <Separator />
+
+              <section className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-semibold">
+                    {selectedImage ? "Selected image" : "Selected text"}
+                  </h3>
+                  <span className="max-w-40 truncate text-sm text-muted-foreground">
+                    {selectedImage?.label ?? selectedElement?.label ?? "Nothing selected"}
+                  </span>
+                  {selectedImage && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remove selected image"
+                      disabled={previewMode}
+                      onClick={removeSelectedImage}
+                    >
+                      <Trash2 />
+                    </Button>
+                  )}
+                </div>
+
+                {selectedImage ? (
+                  <p className="text-sm text-muted-foreground">
+                    Drag or use the canvas handles to position and size this image within the printable area.
+                  </p>
+                ) : selectedElement && selectedCanvasElement ? (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="designer-text">Text</Label>
+                      <Input
+                        id="designer-text"
+                        value={selectedCanvasElement.text}
+                        disabled={previewMode}
+                        onChange={(event) =>
+                          updateElement(selectedElement.id, { text: event.target.value })
+                        }
                       />
                     </div>
-                  )
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="designer-font">Typeface</Label>
+                        <Select
+                          value={selectedCanvasElement.fontFamily}
+                          disabled={previewMode}
+                          onValueChange={(fontFamily) => updateElement(selectedElement.id, { fontFamily })}
+                        >
+                          <SelectTrigger id="designer-font" className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Space Grotesk">Space Grotesk</SelectItem>
+                            <SelectItem value="IBM Plex Mono">IBM Plex Mono</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="designer-font-size">Text size (pt)</Label>
+                        <Input
+                          id="designer-font-size"
+                          type="number"
+                          min={selectedCanvasElement.minFontPt}
+                          max={selectedCanvasElement.maxFontPt}
+                          value={selectedCanvasElement.fontSizePt}
+                          disabled={previewMode}
+                          onChange={(event) => {
+                            const value = Number(event.target.value);
+                            if (Number.isFinite(value) && value > 0) {
+                              updateElement(selectedElement.id, { fontSizePt: value });
+                            }
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="designer-rotation">Rotation (degrees)</Label>
+                        <Input
+                          id="designer-rotation"
+                          type="number"
+                          min={-180}
+                          max={180}
+                          value={selectedCanvasElement.rotation}
+                          disabled={previewMode}
+                          onChange={(event) => {
+                            const value = Number(event.target.value);
+                            if (Number.isFinite(value)) {
+                              updateElement(selectedElement.id, {
+                                rotation: Math.max(-180, Math.min(180, value)),
+                              });
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="flex gap-1">
+                        <Button type="button" variant="outline" size="icon-sm" aria-label="Move left" disabled={previewMode} onClick={() => nudgeSelected(-1, 0)}>
+                          <ArrowLeft />
+                        </Button>
+                        <Button type="button" variant="outline" size="icon-sm" aria-label="Move up" disabled={previewMode} onClick={() => nudgeSelected(0, -1)}>
+                          <ArrowUp />
+                        </Button>
+                        <Button type="button" variant="outline" size="icon-sm" aria-label="Move down" disabled={previewMode} onClick={() => nudgeSelected(0, 1)}>
+                          <ArrowDown />
+                        </Button>
+                        <Button type="button" variant="outline" size="icon-sm" aria-label="Rotate right" disabled={previewMode} onClick={() => updateElement(selectedElement.id, { rotation: (selectedElement.rotation + 5) % 360 })}>
+                          <RotateCw />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <Label htmlFor="designer-color">Text color</Label>
+                      <Input
+                        id="designer-color"
+                        type="color"
+                        value={selectedCanvasElement.color}
+                        disabled={previewMode}
+                        onChange={(event) =>
+                          updateElement(selectedElement.id, { color: event.target.value })
+                        }
+                        className="h-10 w-16 p-1"
+                      />
+                    </div>
+
+                    {!selectedCanvasElement.fitsWidth && (
+                      <p role="status" className="text-xs text-destructive">
+                        This line is too long to fit. Shorten it or make its text area wider.
+                      </p>
+                    )}
+                  </>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Illustrator files are stored as supplied; a browser preview is not available.
+                  <p className="text-sm text-muted-foreground">
+                    Select a text element on the canvas to edit it.
                   </p>
                 )}
-              </div>
-            )}
-          </section>
+              </section>
+            </TabsContent>
 
-          <section className="space-y-4 rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-heading text-sm font-semibold">
-                {selectedImage ? "Selected image" : "Selected text"}
-              </h2>
-              <span className="font-mono text-[10px] text-muted-foreground">
-                {selectedImage?.label ?? selectedElement?.label ?? "Nothing selected"}
-              </span>
-              {selectedImage && (
+            <TabsContent value="artwork" className="space-y-6">
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Add an image</h3>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    Add a PNG, JPEG, or WebP file. You can move and resize it on the sheet.
+                  </p>
+                </div>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Remove selected image"
+                  variant="outline"
+                  className="min-h-11 w-full"
                   disabled={previewMode}
-                  onClick={removeSelectedImage}
+                  onClick={() => imageInputRef.current?.click()}
                 >
-                  <Trash2 />
+                  <ImagePlus className="mr-1.5 size-4" />
+                  Add logo / image
                 </Button>
-              )}
-            </div>
-
-            {selectedImage ? (
-              <p className="text-sm text-muted-foreground">
-                Drag or use the canvas handles to position and size this image within the printable area.
-              </p>
-            ) : selectedElement && selectedCanvasElement ? (
-              <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="designer-text">Text content</Label>
-                  <Input
-                    id="designer-text"
-                    value={selectedCanvasElement.text}
-                    disabled={previewMode}
-                    onChange={(event) =>
-                      updateElement(selectedElement.id, { text: event.target.value })
-                    }
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="designer-font">Typeface</Label>
-                    <select
-                      id="designer-font"
-                      value={selectedCanvasElement.fontFamily}
-                      disabled={previewMode}
-                      onChange={(event) =>
-                        updateElement(selectedElement.id, { fontFamily: event.target.value })
-                      }
-                      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <option>Space Grotesk</option>
-                      <option>IBM Plex Mono</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="designer-font-size">Size (pt)</Label>
-                    <Input
-                      id="designer-font-size"
-                      type="number"
-                      min={selectedCanvasElement.minFontPt}
-                      max={selectedCanvasElement.maxFontPt}
-                      value={selectedCanvasElement.fontSizePt}
-                      disabled={previewMode}
-                      onChange={(event) => {
-                        const value = Number(event.target.value);
-                        if (Number.isFinite(value) && value > 0) {
-                          updateElement(selectedElement.id, { fontSizePt: value });
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-[1fr_auto] items-end gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="designer-rotation">Rotation (degrees)</Label>
-                    <Input
-                      id="designer-rotation"
-                      type="number"
-                      min={-180}
-                      max={180}
-                      value={selectedCanvasElement.rotation}
-                      disabled={previewMode}
-                      onChange={(event) => {
-                        const value = Number(event.target.value);
-                        if (Number.isFinite(value)) {
-                          updateElement(selectedElement.id, {
-                            rotation: Math.max(-180, Math.min(180, value)),
-                          });
-                        }
-                      }}
-                    />
-                  </div>
-                  <div className="flex gap-1">
-                    <Button type="button" variant="outline" size="icon-sm" aria-label="Move left" disabled={previewMode} onClick={() => nudgeSelected(-1, 0)}>
-                      <ArrowLeft />
-                    </Button>
-                    <Button type="button" variant="outline" size="icon-sm" aria-label="Move up" disabled={previewMode} onClick={() => nudgeSelected(0, -1)}>
-                      <ArrowUp />
-                    </Button>
-                    <Button type="button" variant="outline" size="icon-sm" aria-label="Move down" disabled={previewMode} onClick={() => nudgeSelected(0, 1)}>
-                      <ArrowDown />
-                    </Button>
-                    <Button type="button" variant="outline" size="icon-sm" aria-label="Rotate right" disabled={previewMode} onClick={() => updateElement(selectedElement.id, { rotation: (selectedElement.rotation + 5) % 360 })}>
-                      <RotateCw />
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor="designer-color">Text color</Label>
-                  <Input
-                    id="designer-color"
-                    type="color"
-                    value={selectedCanvasElement.color}
-                    disabled={previewMode}
-                    onChange={(event) =>
-                      updateElement(selectedElement.id, { color: event.target.value })
-                    }
-                    className="h-10 w-16 p-1"
-                  />
-                </div>
-
-                {!selectedCanvasElement.fitsWidth && (
-                  <p role="status" className="text-xs text-destructive">
-                    This text exceeds its box at the minimum font size. Shorten it or widen the box.
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Select a text element on the canvas to edit it.
-              </p>
-            )}
-          </section>
-
-          {product.supports_csv_merge && (
-            <section className="space-y-4 rounded-lg border border-border bg-card p-4">
-              <div>
-                <h2 className="font-heading text-sm font-semibold">Variable-data CSV</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Map columns to template fields. A preview is shown locally; row data is not uploaded.
-                </p>
-              </div>
-              <Label
-                htmlFor="designer-csv"
-                className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-sm hover:border-primary"
-              >
-                <Upload className="size-4" />
-                Choose CSV (up to 5 MB)
-              </Label>
-              <input
-                id="designer-csv"
-                type="file"
-                accept=".csv,text/csv"
-                className="sr-only"
-                onChange={(event) => void handleCsvUpload(event.target.files?.[0])}
-              />
-
-              {csvHeaders.length > 0 && (
-                <div className="space-y-3">
-                  {template.placeholders.map((placeholder) => (
-                    <div key={placeholder.key} className="grid grid-cols-2 items-center gap-2">
-                      <Label htmlFor={`csv-map-${placeholder.key}`} className="truncate text-xs">
-                        {placeholder.label}
-                      </Label>
-                      <select
-                        id={`csv-map-${placeholder.key}`}
-                        value={csvMapping[placeholder.key] ?? ""}
-                        onChange={(event) =>
-                          setCsvMapping((current) => ({
-                            ...current,
-                            [placeholder.key]: event.target.value,
-                          }))
-                        }
-                        className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs"
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  disabled={previewMode}
+                  onChange={(event) => {
+                    const input = event.currentTarget;
+                    void handleImageUpload(input.files?.[0]).finally(() => {
+                      input.value = "";
+                    });
+                  }}
+                />
+                {imageElements.length > 0 && (
+                  <div className="space-y-2">
+                    {imageElements.map((image) => (
+                      <Button
+                        key={image.id}
+                        type="button"
+                        variant={selectedImage?.id === image.id ? "secondary" : "outline"}
+                        className="min-h-11 w-full justify-start"
+                        aria-pressed={selectedImage?.id === image.id}
+                        onClick={() => {
+                          setSelectedElementId(image.id);
+                          setCsvPreviewRowIndex(null);
+                          setPreview(false);
+                          setActiveTab("edit");
+                        }}
                       >
-                        <option value="">Use design text</option>
-                        {csvHeaders.map((header) => (
-                          <option key={header} value={header}>
-                            {header}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="csv-preview-row">Preview mapped row on canvas</Label>
-                    <select
-                      id="csv-preview-row"
-                      value={csvPreviewRowIndex ?? ""}
-                      onChange={(event) => {
-                        const nextIndex =
-                          event.target.value === "" ? null : Number(event.target.value);
-                        setCsvPreviewRowIndex(nextIndex);
-                      }}
-                      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-                    >
-                      <option value="">Original design</option>
-                      {csvRows.map((row, index) => (
-                        <option key={index} value={index}>
-                          Row {index + 1}
-                        </option>
-                      ))}
-                    </select>
+                        <span className="truncate">{image.label}</span>
+                      </Button>
+                    ))}
                   </div>
+                )}
+              </section>
 
-                  {csvRows.length > 0 && (
-                    <div className="overflow-x-auto border-t border-border pt-3">
-                      <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        First {csvRows.length} rows
+              <Separator />
+
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Have a finished design?</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Send us your print-ready file as a PDF, SVG, AI, or PNG, up to {MAX_FINISHED_ARTWORK_BYTES / (1024 * 1024)} MB.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 w-full"
+                  disabled={isUploadingArtwork}
+                  onClick={() => artworkInputRef.current?.click()}
+                >
+                  <Upload className="mr-1.5 size-4" />
+                  {isUploadingArtwork ? "Uploading artwork…" : "Upload finished artwork"}
+                </Button>
+                <input
+                  ref={artworkInputRef}
+                  type="file"
+                  accept=".pdf,.svg,.ai,.png,application/pdf,image/svg+xml,image/png,application/postscript,application/illustrator,application/vnd.adobe.illustrator"
+                  className="sr-only"
+                  disabled={isUploadingArtwork}
+                  onChange={(event) => {
+                    const input = event.currentTarget;
+                    void handleFinishedArtworkUpload(input.files?.[0]).finally(() => {
+                      input.value = "";
+                    });
+                  }}
+                />
+                {uploadedArtwork && (
+                  <div className="space-y-2 rounded-md border border-border p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{uploadedArtwork.fileName}</p>
+                        <p className="font-mono text-[10px] text-muted-foreground">
+                          {(uploadedArtwork.size / (1024 * 1024)).toFixed(2)} MB
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                        {uploadedArtwork.format.toUpperCase()}
+                      </span>
+                    </div>
+                    {artworkPreviewUrl && uploadedArtwork.format !== "ai" ? (
+                      uploadedArtwork.format === "pdf" ? (
+                        <iframe
+                          title={`Preview of ${uploadedArtwork.fileName}`}
+                          src={artworkPreviewUrl}
+                          className="h-64 w-full rounded-md border border-border bg-white"
+                        />
+                      ) : (
+                        <div className="flex h-48 items-center justify-center overflow-hidden rounded-md border border-border bg-white p-2">
+                          {/* Image context prevents SVG preview scripts from executing. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={artworkPreviewUrl}
+                            alt={`Preview of ${uploadedArtwork.fileName}`}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                      )
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        This file is ready for your order. A preview is not available for this format.
                       </p>
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr>
-                            {csvHeaders.map((header) => (
-                              <th key={header} className="max-w-28 truncate pr-3 pb-1 font-medium">
-                                {header}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {csvRows.map((row, index) => (
-                            <tr key={index} className="border-t border-border/70">
-                              {csvHeaders.map((header) => (
-                                <td key={header} className="max-w-28 truncate py-1 pr-3 text-muted-foreground">
-                                  {row[header] ?? ""}
-                                </td>
+                    )}
+                  </div>
+                )}
+              </section>
+            </TabsContent>
+
+            {product.supports_csv_merge && (
+              <TabsContent value="data" className="space-y-6">
+                <section className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold">Personalize each copy</h3>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      Upload a CSV spreadsheet and match its columns to the text on your design.
+                    </p>
+                  </div>
+                  <Label
+                    htmlFor="designer-csv"
+                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-sm hover:border-primary"
+                  >
+                    <Upload className="size-4" />
+                    Choose spreadsheet (CSV, up to 5 MB)
+                  </Label>
+                  <input
+                    id="designer-csv"
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="sr-only"
+                    onChange={(event) => void handleCsvUpload(event.target.files?.[0])}
+                  />
+
+                  {csvHeaders.length > 0 && (
+                    <div className="space-y-3">
+                      {template.placeholders.map((placeholder) => (
+                        <div key={placeholder.key} className="grid grid-cols-2 items-center gap-2">
+                          <Label htmlFor={`csv-map-${placeholder.key}`} className="truncate text-xs">
+                            {placeholder.label}
+                          </Label>
+                          <Select
+                            value={csvMapping[placeholder.key] ? `column:${encodeURIComponent(csvMapping[placeholder.key])}` : "design-text"}
+                            onValueChange={(value) =>
+                              setCsvMapping((current) => ({
+                                ...current,
+                                [placeholder.key]: value === "design-text" ? "" : decodeURIComponent(value.slice(7)),
+                              }))
+                            }
+                          >
+                            <SelectTrigger id={`csv-map-${placeholder.key}`} size="sm" className="min-w-0 w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="design-text">Use design text</SelectItem>
+                              {csvHeaders.map((header) => <SelectItem key={header} value={`column:${encodeURIComponent(header)}`}>{header}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ))}
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="csv-preview-row">Preview an item on the sheet</Label>
+                        <Select
+                          value={csvPreviewRowIndex === null ? "original" : String(csvPreviewRowIndex)}
+                          onValueChange={(value) => setCsvPreviewRowIndex(value === "original" ? null : Number(value))}
+                        >
+                          <SelectTrigger id="csv-preview-row" className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="original">Original design</SelectItem>
+                            {csvRows.map((_, index) => <SelectItem key={index} value={String(index)}>Item {index + 1}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {csvRows.length > 0 && (
+                        <div className="overflow-x-auto border-t border-border pt-3">
+                          <p className="mb-2 text-xs text-muted-foreground">
+                            First {csvRows.length} items
+                          </p>
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr>
+                                {csvHeaders.map((header) => (
+                                  <th key={header} className="max-w-28 truncate pr-3 pb-1 font-medium">
+                                    {header}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {csvRows.map((row, index) => (
+                                <tr key={index} className="border-t border-border/70">
+                                  {csvHeaders.map((header) => (
+                                    <td key={header} className="max-w-28 truncate py-1 pr-3 text-muted-foreground">
+                                      {row[header] ?? ""}
+                                    </td>
+                                  ))}
+                                </tr>
                               ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
-              )}
-            </section>
-          )}
+                </section>
+              </TabsContent>
+            )}
 
           {message && (
             <p role="status" className="text-xs text-muted-foreground">
@@ -1099,65 +1127,83 @@ export function DesignerWorkspace({
             </p>
           )}
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <div>
-              <h2 className="font-heading text-sm font-semibold">Save design</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Save your text, canvas images, uploaded artwork, and job configuration to your account.
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="designer-name">Design name</Label>
-              <Input
-                id="designer-name"
-                value={artworkName}
-                maxLength={120}
-                onChange={(event) => setArtworkName(event.target.value)}
-              />
-            </div>
-            <Button
-              type="button"
-              className="min-h-11 w-full bg-primary text-white hover:bg-primary/90"
-              disabled={isSavingDesign || isUploadingArtwork}
-              onClick={() => void saveDesign()}
-            >
-              <Save className="mr-1.5 size-4" />
-              {isSavingDesign ? "Saving design…" : "Save design"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 w-full"
-              disabled={isSavingDesign || isUploadingArtwork}
-              onClick={() => void saveDesign(true)}
-            >
-              <ArrowRight className="mr-1.5 size-4" />
-              {isStartingCheckout
-                ? "Saving and opening checkout…"
-                : "Save & continue to checkout"}
-            </Button>
-          </section>
+            <TabsContent value="order" className="space-y-6">
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold">Save your design</h3>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    Save your text and artwork so you can return to this design later.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="designer-name">Design name</Label>
+                  <Input
+                    id="designer-name"
+                    value={artworkName}
+                    maxLength={120}
+                    onChange={(event) => setArtworkName(event.target.value)}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  className="min-h-11 w-full bg-primary text-white hover:bg-primary/90"
+                  disabled={isSavingDesign || isUploadingArtwork}
+                  onClick={() => void saveDesign()}
+                >
+                  <Save className="mr-1.5 size-4" />
+                  {isSavingDesign ? "Saving design…" : "Save design"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 w-full"
+                  disabled={isSavingDesign || isUploadingArtwork}
+                  onClick={() => void saveDesign(true)}
+                >
+                  <ArrowRight className="mr-1.5 size-4" />
+                  {isStartingCheckout
+                    ? "Saving and opening checkout…"
+                    : "Save & continue to checkout"}
+                </Button>
+              </section>
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="font-heading text-sm font-semibold">Job specification</p>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  {initialConfig.widthMm} × {initialConfig.heightMm} mm · Qty {initialConfig.quantity}
-                </p>
-              </div>
-              <Badge variant="outline" className="font-mono text-[10px]">
-                {product.dpi} DPI
-              </Badge>
-            </div>
-            <Separator />
-            <div className="flex justify-between font-mono text-xs text-muted-foreground">
-              <span>Estimated total incl. VAT ({vatRatePercent}% demo)</span>
-              <span className="font-semibold text-foreground">
-                {formatGbp(price.lineIncVat)}
-              </span>
-            </div>
-          </section>
+              <Separator />
+
+              <section className="space-y-4">
+                <h3 className="text-sm font-semibold">Order summary</h3>
+                <dl className="space-y-3 text-sm">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Size</dt>
+                    <dd className="text-right">{initialConfig.widthMm} × {initialConfig.heightMm} mm</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Quantity</dt>
+                    <dd>{initialConfig.quantity}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Material</dt>
+                    <dd className="text-right">{selectedMaterial?.name ?? "Standard"}</dd>
+                  </div>
+                  {price.applicableDiscountPct > 0 && (
+                    <div className="flex justify-between gap-4 text-workshop">
+                      <dt>Quantity saving</dt>
+                      <dd>
+                        {price.applicableDiscountPct}% ·{" "}
+                        {formatGbp(price.savingsVsFullPrice * (1 + product.vat_rate))}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <Separator />
+                <div className="flex items-end justify-between gap-4">
+                  <span className="text-sm text-muted-foreground">Estimated total, including VAT</span>
+                  <span className="text-2xl font-semibold tracking-tight">
+                    {formatGbp(price.lineIncVat)}
+                  </span>
+                </div>
+              </section>
+            </TabsContent>
+          </Tabs>
         </aside>
       </div>
     </div>
@@ -1173,17 +1219,6 @@ function isCheckoutRedirect(value: unknown): value is { url: string } {
   );
 }
 
-function getCheckoutError(value: unknown): string | null {
-  if (
-    value &&
-    typeof value === "object" &&
-    "error" in value &&
-    typeof value.error === "string"
-  ) {
-    return value.error;
-  }
-  return null;
-}
 
 function measureTextWidthMm(text: string, fontFamily: string, fontSizePt: number): number {
   const context = document.createElement("canvas").getContext("2d");
