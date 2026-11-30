@@ -1,21 +1,20 @@
 import { Suspense } from "react";
-import type { ReactNode } from "react";
-import { Archive, BarChart3, BriefcaseBusiness, Download, LockKeyhole, ShieldCheck, Users } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { formatGbp } from "@/lib/currency";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { PhaseFourControls, type AdminProofRecord } from "@/components/admin/phase-four-controls";
-import { PhaseFiveJobs, type AdminJobRow } from "@/components/admin/phase-five-jobs";
-import { PhaseFiveManagement } from "@/components/admin/phase-five-management";
+import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import type { AdminProofRecord } from "@/components/admin/phase-four-controls";
+import type { AdminJobRow } from "@/components/admin/phase-five-jobs";
 
 type OrderData = { id: string; order_number: string; user_id: string; pipeline_stage: string; payment_status: string; total_amount: number; currency: string; created_at: string; is_archived: boolean };
 type ItemData = { id: string; order_id: string; product_id: string; product_name: string; division_slug: string; saved_design_id: string | null; configuration: unknown; design_state: unknown; uploaded_artwork_path: string | null; uploaded_artwork_type: string | null };
+const stages = ["QUOTE", "ORDER", "ARTWORK", "PROOF", "PRODUCTION", "COMPLETED"];
+const productFamilies: Record<string, string> = {
+  labels: "Labels & stickers", stickers: "Labels & stickers", "race-numbers": "Race & event numbers", "race-numbers-bibs": "Race & event numbers",
+  "mtb-boards": "MTB boards", stamps: "Stamps", trophies: "Trophies", "laser-cut": "Laser-cut work",
+};
 
 async function AdminContent() {
   const { profile, configured } = await requireAdmin();
@@ -59,26 +58,36 @@ async function AdminContent() {
     const item = itemById.get(proof.order_item_id); const order = orderById.get(proof.order_id);
     return { id: proof.id, orderId: proof.order_id, orderNumber: order?.order_number ?? "Order", orderItemId: proof.order_item_id, productName: item?.product_name ?? "Order item", version: proof.version_number, status: proof.status, snapshotJson: JSON.stringify({ configuration: item?.configuration ?? {}, design_state: item?.design_state ?? {}, uploaded_artwork_path: item?.uploaded_artwork_path ?? null, uploaded_artwork_type: item?.uploaded_artwork_type ?? null }, null, 2) };
   });
+
   const paidOrders = orders.filter((order) => order.payment_status === "paid");
-  const revenue = paidOrders.reduce((sum, order) => sum + (order.currency === "GBP" ? Number(order.total_amount) : 0), 0);
-  const completed = orders.filter((order) => order.pipeline_stage === "COMPLETED").length;
-  const pendingProofs = proofs.filter((proof) => proof.status === "pending_review").length;
-  const throughput = new Map<string, number>();
-  for (const order of orders.filter((item) => item.pipeline_stage === "COMPLETED")) { const division = items.find((item) => item.order_id === order.id)?.division_slug ?? "unknown"; throughput.set(division, (throughput.get(division) ?? 0) + 1); }
+  const paidRevenue = paidOrders.reduce((sum, order) => sum + (order.currency === "GBP" ? Number(order.total_amount) : 0), 0);
+  const activeOrders = orders.filter((order) => !order.is_archived);
+  const openJobs = activeOrders.filter((order) => order.pipeline_stage !== "COMPLETED").length;
+  const pendingProofs = [...latestProofs.values()].filter((proof) => proof.status === "pending_review").length;
+  const pipeline = stages.map((stage) => ({ stage: stage[0] + stage.slice(1).toLowerCase(), orders: activeOrders.filter((order) => order.pipeline_stage === stage).length }));
+  const now = new Date();
+  const months = Array.from({ length: 12 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 11 + index, 1));
+  const monthlyRevenue = months.map((month) => {
+    const year = month.getFullYear(); const monthIndex = month.getMonth();
+    const revenue = paidOrders.filter((order) => {
+      const created = new Date(order.created_at);
+      return order.currency === "GBP" && created.getFullYear() === year && created.getMonth() === monthIndex;
+    }).reduce((sum, order) => sum + Number(order.total_amount), 0);
+    return { month: month.toLocaleDateString("en-GB", { month: "short" }), revenue };
+  });
+  const completedOrderIds = new Set(orders.filter((order) => order.pipeline_stage === "COMPLETED" && !order.is_archived).map((order) => order.id));
+  const throughputCounts = new Map<string, number>();
+  for (const item of items.filter((item) => completedOrderIds.has(item.order_id))) {
+    const family = productFamilies[item.division_slug] ?? item.division_slug.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+    throughputCounts.set(family, (throughputCounts.get(family) ?? 0) + 1);
+  }
+  const throughput = [...throughputCounts].map(([division, jobs]) => ({ division, jobs })).sort((a, b) => b.jobs - a.jobs);
   const accounts = (profileRows ?? []).map((row) => { const item = row as { id: string; full_name: string | null; email: string; role: string }; return { id: item.id, name: item.full_name || "Not provided", email: item.email, role: item.role }; });
   const products = (productRows ?? []).map((row) => ({ id: row.id, name: row.name, active: row.is_active }));
   const templates = (templateRows ?? []).map((row) => ({ id: row.id, name: row.name, active: row.is_active }));
 
-  return <div className="space-y-9">
-    <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end"><div><div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-[var(--workshop)]"><ShieldCheck className="size-4" />Internal Production Console</div><h1 className="mt-1 font-heading text-3xl font-bold">Admin production console</h1><p className="mt-1 text-sm text-muted-foreground">Signed in as administrator: {profile?.email}</p></div><Badge className="bg-[#14161a] font-mono text-xs text-[#f5f3ee]"><LockKeyhole className="mr-1.5 size-3.5 text-[#d95d24]" />Admin access enforced</Badge></header>
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Order reports"><Metric icon={<BriefcaseBusiness className="size-4" />} label="Total jobs" value={String(orders.length)} /><Metric icon={<BarChart3 className="size-4" />} label="Paid revenue" value={formatGbp(revenue)} /><Metric icon={<Archive className="size-4" />} label="Completed jobs" value={String(completed)} /><Metric icon={<Users className="size-4" />} label="Proofs awaiting review" value={String(pendingProofs)} /></section>
-    <Card><CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4"><div><CardTitle className="font-heading">Division throughput</CardTitle><CardDescription>Completed jobs by product family.</CardDescription></div><div className="flex gap-2"><Button asChild variant="outline" size="sm"><a href="/api/admin/reports/xero?format=csv"><Download className="mr-1.5 size-4" />Xero CSV</a></Button><Button asChild variant="outline" size="sm"><a href="/api/admin/reports/xero?format=json"><Download className="mr-1.5 size-4" />Xero JSON</a></Button></div></CardHeader><CardContent><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...throughput.entries()].map(([division, count]) => <div key={division} className="flex items-center justify-between rounded-md border p-3"><span className="text-sm">{division.replaceAll("-", " ")}</span><Badge variant="outline">{count} completed</Badge></div>)}{throughput.size === 0 && <p className="text-sm text-muted-foreground">Completed-job throughput will appear after the first production job is completed.</p>}</div></CardContent></Card>
-    <section className="space-y-4" aria-labelledby="jobs-heading"><div className="border-b border-border pb-3"><p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--workshop)]">Search and workflow</p><h2 id="jobs-heading" className="mt-1 font-heading text-2xl font-semibold">Production jobs</h2><p className="mt-1 text-sm text-muted-foreground">Filter by stage, customer, date and product family. Production downloads remain locked until proof approval.</p></div><PhaseFiveJobs orders={jobs} /></section>
-    <section className="space-y-4" aria-labelledby="proofs-heading"><div className="border-b border-border pb-3"><p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--workshop)]">Phase 4 workflow</p><h2 id="proofs-heading" className="mt-1 font-heading text-2xl font-semibold">Proof versions & print generation</h2></div><PhaseFourControls proofs={phaseFourProofs} /></section>
-    <section className="space-y-4" aria-labelledby="management-heading"><div className="border-b border-border pb-3"><p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--workshop)]">Catalogue and access</p><h2 id="management-heading" className="mt-1 font-heading text-2xl font-semibold">User, product & template management</h2></div><PhaseFiveManagement accounts={accounts} products={products} templates={templates} /></section>
-  </div>;
+  return <AdminDashboard profileEmail={profile?.email ?? ""} jobs={jobs} proofs={phaseFourProofs} accounts={accounts} products={products} templates={templates}
+    metrics={{ orders: orders.length, openJobs, paidRevenue, proofsToReview: pendingProofs }} reports={{ monthlyRevenue, pipeline, throughput }} />;
 }
 
-function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: string }) { return <Card><CardContent className="p-4"><div className="flex items-center gap-2 text-xs text-muted-foreground">{icon}{label}</div><p className="mt-2 font-heading text-2xl font-bold">{value}</p></CardContent></Card>; }
-
-export default function AdminPage() { return <div className="flex min-h-screen flex-col"><SiteHeader /><main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8"><Suspense fallback={<div className="h-64 animate-pulse rounded-lg border bg-card" />}><AdminContent /></Suspense></main><SiteFooter /></div>; }
+export default function AdminPage() { return <div className="flex min-h-screen flex-col"><SiteHeader /><main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense fallback={<div className="h-64 animate-pulse rounded-md border bg-card" />}><AdminContent /></Suspense></main><SiteFooter /></div>; }
