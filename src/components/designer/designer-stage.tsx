@@ -241,7 +241,7 @@ export function DesignerStage({
                   verticalAlign="middle"
                   wrap="none"
                   ellipsis={!element.fitsWidth}
-                  letterSpacing={(element.trackingEm * element.fontSizePt * 96 * fontScale) / 72}
+                  letterSpacing={(element.trackingEm * element.fontSizePt * 25.4 * fontScale) / 72}
                   rotation={element.rotation}
                   draggable={!preview}
                   dragBoundFunc={clampDrag(element)}
