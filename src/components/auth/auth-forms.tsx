@@ -41,17 +41,17 @@ export function LoginForm({
       : null);
 
   return (
-    <Card className="w-full max-w-md border-border/90 shadow-sm">
-      <CardHeader className="space-y-2 px-7 pt-7 sm:px-8 sm:pt-8">
-        <CardTitle className="font-heading text-3xl tracking-tight">Welcome back</CardTitle>
+    <Card className="w-full max-w-md rounded-md border shadow-none">
+      <CardHeader className="space-y-2 px-6 pt-6 sm:px-7 sm:pt-7">
+        <CardTitle className="font-heading text-2xl tracking-tight">Sign in</CardTitle>
         <CardDescription>
-          Sign in to see your orders, saved designs and proofs.
+          Check order progress, review proofs and reorder saved work.
         </CardDescription>
       </CardHeader>
 
       <form action={formAction}>
         <input type="hidden" name="redirectTo" value={redirectTo} />
-        <CardContent className="space-y-5 px-7 sm:px-8">
+        <CardContent className="space-y-5 px-6 sm:px-7">
           {errorText && (
             <Alert variant="destructive">
               <AlertCircle className="size-4" />
@@ -64,7 +64,7 @@ export function LoginForm({
               id="email"
               name="email"
               type="email"
-              placeholder="you@studio.co"
+              placeholder="you@example.com"
               autoComplete="email"
               required
             />
@@ -81,22 +81,22 @@ export function LoginForm({
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-4 px-7 pb-7 pt-2 sm:px-8 sm:pb-8">
+        <CardFooter className="flex flex-col gap-4 px-6 pb-6 pt-2 sm:px-7 sm:pb-7">
           <Button
             type="submit"
             disabled={isPending}
             className="h-11 w-full"
           >
-            {isPending ? "Signing in..." : "Sign in"}
+            {isPending ? "Signing in…" : "Sign in"}
             <ArrowRight className="ml-2 size-4" />
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            New print buyer?{" "}
+            New to Print House Co.?{" "}
             <Link
               href="/signup"
               className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
             >
-              Create a customer account
+              Create an account
             </Link>
           </p>
         </CardFooter>
@@ -112,19 +112,16 @@ export function SignupForm() {
   );
 
   return (
-    <Card className="w-full max-w-md border-border/90 shadow-sm">
-      <CardHeader className="space-y-2 px-7 pt-7 sm:px-8 sm:pt-8">
-        <CardTitle className="font-heading text-2xl">
-          Create your account
-        </CardTitle>
+    <Card className="w-full max-w-md rounded-md border shadow-none">
+      <CardHeader className="space-y-2 px-6 pt-6 sm:px-7 sm:pt-7">
+        <CardTitle className="font-heading text-2xl tracking-tight">Create an account</CardTitle>
         <CardDescription>
-          Keep your designs and orders together. Save artwork, review proofs and
-          reorder when you need more.
+          Keep order updates, saved designs and proof approvals together.
         </CardDescription>
       </CardHeader>
 
       <form action={formAction}>
-        <CardContent className="space-y-5 px-7 sm:px-8">
+        <CardContent className="space-y-5 px-6 sm:px-7">
           {state.error && (
             <Alert variant="destructive">
               <AlertCircle className="size-4" />
@@ -132,8 +129,8 @@ export function SignupForm() {
             </Alert>
           )}
           {state.message && (
-            <Alert className="border-[var(--workshop)]/40 bg-[var(--workshop)]/5 text-foreground">
-              <CheckCircle2 className="size-4 text-[var(--workshop)]" />
+            <Alert className="border-primary/30 bg-primary/5 text-foreground">
+              <CheckCircle2 className="size-4 text-primary" />
               <AlertDescription>{state.message}</AlertDescription>
             </Alert>
           )}
@@ -142,7 +139,7 @@ export function SignupForm() {
             <Input
               id="fullName"
               name="fullName"
-              placeholder="Alex Mercer"
+              placeholder="Your name"
               required
             />
           </div>
@@ -151,7 +148,7 @@ export function SignupForm() {
             <Input
               id="companyName"
               name="companyName"
-              placeholder="Borderland Trail Events"
+              placeholder="Business, studio or club"
             />
           </div>
           <div className="space-y-2">
@@ -160,7 +157,7 @@ export function SignupForm() {
               id="signup-email"
               name="email"
               type="email"
-              placeholder="alex@company.com"
+              placeholder="you@example.com"
               autoComplete="email"
               required
             />
@@ -178,13 +175,13 @@ export function SignupForm() {
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-4 px-7 pb-7 pt-2 sm:px-8 sm:pb-8">
+        <CardFooter className="flex flex-col gap-4 px-6 pb-6 pt-2 sm:px-7 sm:pb-7">
           <Button
             type="submit"
             disabled={isPending}
             className="h-11 w-full"
           >
-            {isPending ? "Creating account..." : "Create account"}
+            {isPending ? "Creating account…" : "Create account"}
             <ArrowRight className="ml-2 size-4" />
           </Button>
           <p className="text-center text-xs text-muted-foreground">
