@@ -4,10 +4,10 @@ Print House Co. is a Level 2 web-to-print assessment project. It provides a GBP 
 
 ## Project status
 
-- Phase 5 customer and admin features are implemented on branch `phase-5-dashboard-admin`.
-- Phase 6 QA and deployment are in progress. See [`docs/PHASE_PROGRESS.md`](docs/PHASE_PROGRESS.md), [`docs/PHASE6_QA_CHECKLIST.md`](docs/PHASE6_QA_CHECKLIST.md), [`docs/PHASE6_DEPLOYMENT_CHECKLIST.md`](docs/PHASE6_DEPLOYMENT_CHECKLIST.md), and the Phase 4/5 manual test guides.
+- The redesign and customer/admin workflows are on `main`.
+- Phase 6 local QA and the PRD source audit are complete. Connected-environment QA and account-owner deployment remain; private finished-art upload verification is still open. Track the work in [`docs/PHASE_PROGRESS.md`](docs/PHASE_PROGRESS.md), [`docs/PHASE6_QA_CHECKLIST.md`](docs/PHASE6_QA_CHECKLIST.md), [`docs/PHASE6_DEPLOYMENT_CHECKLIST.md`](docs/PHASE6_DEPLOYMENT_CHECKLIST.md), and the Phase 4/5 manual test guides.
 - Use Stripe test mode for this assessment. Catalog prices are illustrative; validate the company-approved prices, VAT treatment, and Xero account/tax mapping before any real transactions.
-- Reported UX polish items are intentionally deferred until all phases are complete and are tracked in the phase progress document.
+- The homepage, calculator, configurator, and gallery use the six product photos in `public/images/products/`. The shared map is `src/lib/product-images.ts`; replacing a photo does not require a database reset.
 
 ## Requirements
 
@@ -110,7 +110,7 @@ stripe listen --forward-to localhost:3000/api/webhooks/stripe
 
 Copy the printed `whsec_...` listener secret into `.env.local` as `STRIPE_WEBHOOK_SECRET`, then restart Next.js. Use a Stripe test payment method only. The webhook handles `checkout.session.completed` and `checkout.session.async_payment_succeeded`, verifies the event signature, and finalizes the order through a service-only database function.
 
-The customer dashboard supports profile edits, order tracking, saved designs, proof responses, one-click reorder, and paid-order VAT invoices. The admin console supports job filters and stage advancement, proof versioning and print generation, production downloads, completion/archive controls, reports, Xero-shaped CSV/JSON exports, and account/catalog controls.
+The customer dashboard supports profile edits, order tracking, saved designs, one-click reorder, and paid-order VAT invoices. Artwork proofs are shown in an ordered table; opening a proof gives the customer its preview, print-team notes, and approve/request-changes actions. The admin console supports job filters and stage advancement, proof versioning and print generation, production downloads, completion/archive controls, reports, Xero-shaped CSV/JSON exports, and account/catalog controls.
 
 ## Verification
 
@@ -137,6 +137,7 @@ Manual workflows:
 - Auth, Supabase clients, pricing, fitting, checkout, email, and print generation: `src/lib/`.
 - Reusable dashboard, proof, designer, and admin UI: `src/components/`.
 - Database migrations and catalog seed: `supabase/migrations/`, `supabase/seed.sql`.
+- Product photography: `public/images/products/`, mapped by `src/lib/product-images.ts`. Gallery rows can still override the local product image with their `image_url`.
 - Types: `src/types/database.ts`.
 
 The designer saves a customer-owned design. Checkout recomputes its quote server-side, creates a Stripe Checkout session, and persists a pending order. A signed webhook finalizes payment and creates proof version 1. Customers approve a proof or request revisions; admin-issued versions return to customer review. Production output is generated server-side after approval and remains private behind storage policies and the database approval gate.
