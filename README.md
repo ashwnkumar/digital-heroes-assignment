@@ -15,7 +15,7 @@ Print House Co. is a Level 2 web-to-print assessment project. It provides a GBP 
 - npm.
 - A Supabase project. For the assessment/deployment, create a dedicated project and account as required by the PRD; do not reuse a personal or unrelated project.
 - Stripe test-mode credentials and the Stripe CLI for local checkout webhook testing.
-- Optional Resend account and verified sender for email delivery. Without these settings, email events are recorded in `email_logs` with `logged_fallback` status.
+- Resend API key and a verified sending domain are required for real customer email delivery. The sender domain must be owned/controlled so its DNS records can be verified; the Vercel `*.vercel.app` hostname is not a valid sender domain. Without a verified sender, this POC records email events in `email_logs` as `logged_fallback` and does not deliver them to customer inboxes.
 
 ## Local setup
 
@@ -48,8 +48,8 @@ Print House Co. is a Level 2 web-to-print assessment project. It provides a GBP 
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe test publishable key; reserved for browser-side Stripe integrations | Not currently read by the hosted Checkout redirect flow |
 | `STRIPE_SECRET_KEY` | Stripe test secret key; keep secret | Checkout and webhook |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret from the local Stripe listener or hosted webhook | Checkout and webhook |
-| `RESEND_API_KEY` | Resend API key; keep secret | Optional |
-| `EMAIL_FROM` | Verified sender address for Resend | Optional when email fallback is acceptable |
+| `RESEND_API_KEY` | Resend API key; keep secret | Required for real email delivery |
+| `EMAIL_FROM` | Sender address on a verified Resend domain | Required for real email delivery |
 
 The server also accepts `SUPABASE_SECRET_KEY` as an alternative service credential in checkout/admin code. Prefer the service-role key expected by the current setup. Never expose either key to a client component or commit it.
 
@@ -144,4 +144,4 @@ The designer saves a customer-owned design. Checkout recomputes its quote server
 
 ## Deployment handoff
 
-Deployment must use the new Vercel account and new dedicated Supabase project described by the PRD. The project owner must create/access those accounts, enter private keys, verify the sending domain for Resend if email delivery is desired, and configure the Stripe webhook after the Vercel URL is assigned. Follow [`docs/PHASE6_DEPLOYMENT_CHECKLIST.md`](docs/PHASE6_DEPLOYMENT_CHECKLIST.md). Keep deployment in Stripe test mode for the assessment and verify the production catalog and tax mappings before any real payment configuration.
+Deployment must use the new Vercel account and new dedicated Supabase project described by the PRD. The project owner must create/access those accounts, enter private keys, and configure the Stripe webhook after the Vercel URL is assigned. To deliver PRD email notifications to customer inboxes, the project owner also needs access to a domain's DNS settings, must add Resend's verification records, then set `RESEND_API_KEY` and a matching `EMAIL_FROM` in Vercel. The Vercel `*.vercel.app` hostname cannot be used as the sender domain. Until a sender domain is verified, notifications are recorded as `logged_fallback` only. Follow [`docs/PHASE6_DEPLOYMENT_CHECKLIST.md`](docs/PHASE6_DEPLOYMENT_CHECKLIST.md). Keep deployment in Stripe test mode for the assessment and verify the production catalog and tax mappings before any real payment configuration.
