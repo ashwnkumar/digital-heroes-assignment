@@ -14,14 +14,20 @@ interface PageProps {
   params: Promise<{ divisionSlug: string }>;
 }
 
+const CUSTOMER_DIVISION_COPY: Record<string, string> = {
+  "labels-stickers": "Weather-resistant stickers and labels for products and packaging.",
+  "race-event-numbers": "Custom numbers for races, running events and club meets.",
+  "mtb-boards": "Custom number plates for enduro and downhill riders.",
+  stamps: "Personalised stamps for packaging, stationery and small businesses.",
+  trophies: "Custom awards for teams, events and special milestones.",
+  "laser-cut-work": "Made-to-size signs, labels and panels.",
+};
+
 async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
   if (!hasSupabaseEnv()) {
     return (
-      <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center">
-        <p className="text-sm text-muted-foreground">
-          Add your Supabase keys to <code>.env.local</code> and run the SQL
-          migration + seed to load products for this division.
-        </p>
+      <div className="rounded-md border bg-card p-8 text-center">
+        <p className="text-sm text-muted-foreground">Product details are unavailable right now. Please try again later.</p>
       </div>
     );
   }
@@ -55,16 +61,10 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
     return (
       <div
         role="alert"
-        className="rounded-lg border border-dashed border-border bg-card p-8 text-center"
+        className="rounded-md border bg-card p-8 text-center"
       >
-        <p className="font-heading text-sm font-semibold">
-          The product catalogue could not be loaded.
-        </p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {catalogueError.code === "PGRST205"
-            ? "The Supabase catalogue tables are missing. Run supabase/migrations/0001_initial_schema.sql, then supabase/seed.sql in the configured project."
-            : "Check the Supabase connection and catalogue setup, then try again."}
-        </p>
+        <p className="font-heading text-sm font-semibold">We couldn’t load this product range.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Please try again in a little while.</p>
       </div>
     );
   }
@@ -82,55 +82,39 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
     return (
       <div
         role="alert"
-        className="rounded-lg border border-dashed border-border bg-card p-8 text-center"
+        className="rounded-md border bg-card p-8 text-center"
       >
-        <p className="text-sm text-muted-foreground">
-          GBP pricing is not ready because the database is missing the VAT
-          field. Apply{" "}
-          <code>supabase/migrations/0007_gbp_vat_checkout.sql</code>,
-          then rerun <code>supabase/seed.sql</code>.
-        </p>
+        <p className="text-sm text-muted-foreground">Pricing for this range is being updated. Please check back soon.</p>
       </div>
     );
   }
 
   if (products.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center">
-        <p className="text-sm text-muted-foreground">
-          No active products found for this division. Run{" "}
-          <code>supabase/seed.sql</code> to seed the catalogue.
-        </p>
+      <div className="rounded-md border bg-card p-8 text-center">
+        <p className="text-sm text-muted-foreground">This product range is not available right now.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      {/* Division description */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
-        <div className="max-w-2xl">
-          <p className="text-base font-medium text-foreground">{divisionData.tagline}</p>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {divisionData.description}
-          </p>
-        </div>
-        <p className="shrink-0 text-sm text-muted-foreground">
-          Usually ready in {divisionData.lead_time_label}
+      <header className="max-w-3xl">
+        <Button asChild variant="ghost" size="sm" className="-ml-3 mb-5">
+          <Link href="/#products"><ArrowLeft className="mr-1.5 size-4" />All products</Link>
+        </Button>
+        <h1 className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">{divisionData.name}</h1>
+        <p className="mt-4 text-lg leading-7 text-muted-foreground">
+          {CUSTOMER_DIVISION_COPY[divisionData.slug] ?? divisionData.tagline}
         </p>
-      </div>
+        <p className="mt-4 text-sm text-muted-foreground">Made to order, usually ready in {divisionData.lead_time_label}.</p>
+      </header>
 
-      {/* One configurator per product */}
       {products.map((product) => (
-        <section key={product.id} className="space-y-6 border-b pb-10 last:border-0">
-          <div>
-            <h2 className="font-heading text-2xl font-semibold tracking-tight">{product.name}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {product.description}
-            </p>
-          </div>
+        <section key={product.id} className="border-t pt-8">
           <ProductConfigurator
             product={product}
+            divisionSlug={divisionData.slug}
             divisionLeadTimeLabel={divisionData.lead_time_label}
           />
         </section>
@@ -146,39 +130,13 @@ async function ConfigurePageShell({ params }: PageProps) {
       <SiteHeader />
 
       <main className="flex-1">
-        {/* Header */}
-        <section className="border-b bg-[#f7f7f4] py-12 sm:py-14">
-          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-            <div className="flex items-center gap-3">
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/#products">
-                  <ArrowLeft className="mr-1 size-3.5" />
-                  All products
-                </Link>
-              </Button>
-            </div>
-            <div className="mt-7">
-              <h1 className="font-heading text-4xl font-semibold capitalize tracking-tight sm:text-5xl">
-                {divisionSlug.replace(/-/g, " ")}
-              </h1>
-              <p className="mt-3 max-w-xl text-base text-muted-foreground">
-                Choose the size, finish and quantity that suit your order.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Configurator */}
-        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
           <Suspense
             fallback={
-              <div className="grid gap-6 lg:grid-cols-2">
-                <div className="space-y-4">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="h-36 animate-pulse rounded-lg border bg-card" />
-                  ))}
-                </div>
-                <div className="h-96 animate-pulse rounded-lg border bg-card" />
+              <div className="grid gap-8 lg:grid-cols-[0.8fr_1fr_320px]">
+                <div className="aspect-[1.2/1] animate-pulse rounded-md bg-muted" />
+                <div className="h-[460px] animate-pulse rounded-md bg-muted" />
+                <div className="h-80 animate-pulse rounded-md bg-muted" />
               </div>
             }
           >
@@ -199,9 +157,10 @@ export default function ConfigurePage(props: PageProps) {
         <div className="min-h-screen bg-background">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
             <div className="h-10 w-64 animate-pulse rounded-md bg-muted" />
-            <div className="mt-8 grid gap-6 lg:grid-cols-2">
-              <div className="h-96 animate-pulse rounded-lg border bg-card" />
-              <div className="h-96 animate-pulse rounded-lg border bg-card" />
+            <div className="mt-8 grid gap-6 lg:grid-cols-[0.8fr_1fr_320px]">
+              <div className="aspect-[1.2/1] animate-pulse rounded-md bg-muted" />
+              <div className="h-96 animate-pulse rounded-md bg-muted" />
+              <div className="h-80 animate-pulse rounded-md bg-muted" />
             </div>
           </div>
         </div>

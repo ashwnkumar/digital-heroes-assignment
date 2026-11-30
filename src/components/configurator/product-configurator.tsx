@@ -1,56 +1,45 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Info,
-  Minus,
-  Plus,
-  Zap,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { ProductVisual } from "@/components/catalog/product-visual";
 import { calculatePrice } from "@/lib/pricing";
 import { formatGbp } from "@/lib/currency";
 import type { Product } from "@/types/database";
 
+const PRODUCT_COPY: Record<string, string> = {
+  "custom-vinyl-sticker": "Durable custom stickers for packaging, products and everyday use.",
+  "tyvek-race-bib": "Race numbers for running events, club meets and race days.",
+  "enduro-mtb-plate": "Lightweight handlebar number plates for enduro and downhill riders.",
+  "custom-workshop-stamp": "A practical custom stamp for packaging, stationery and your workspace.",
+  "architectural-event-trophy": "Made-to-order awards for teams, events and special milestones.",
+  "laser-cut-panel-tag": "Signs, panels and labels made to the size you need.",
+};
+
 interface ProductConfiguratorProps {
   product: Product;
+  divisionSlug: string;
   divisionLeadTimeLabel?: string;
 }
 
 export function ProductConfigurator({
   product,
+  divisionSlug,
   divisionLeadTimeLabel,
 }: ProductConfiguratorProps) {
   const [widthMm, setWidthMm] = useState(product.default_width_mm);
   const [heightMm, setHeightMm] = useState(product.default_height_mm);
   const [quantity, setQuantity] = useState(product.min_quantity);
-  const [orientation, setOrientation] = useState<string>(
-    product.orientations[0] ?? "square"
-  );
-  const [materialId, setMaterialId] = useState<string>(
-    product.materials[0]?.id ?? ""
-  );
+  const [orientation, setOrientation] = useState<string>(product.orientations[0] ?? "square");
+  const [materialId, setMaterialId] = useState<string>(product.materials[0]?.id ?? "");
 
-  const selectedMaterial = product.materials.find((m) => m.id === materialId);
-  const materialMultiplier = selectedMaterial?.multiplier ?? 1.0;
-
+  const selectedMaterial = product.materials.find((material) => material.id === materialId);
   const pricing = calculatePrice({
     widthMm,
     heightMm,
@@ -58,359 +47,232 @@ export function ProductConfigurator({
     ratePerCm2: product.rate_per_cm2,
     minUnitPrice: product.min_unit_price,
     baseSetupFee: product.base_setup_fee,
-    materialMultiplier,
+    materialMultiplier: selectedMaterial?.multiplier ?? 1,
     vatRate: product.vat_rate,
     volumeTiers: product.volume_tiers,
   });
   const vatRatePercent = Math.round(product.vat_rate * 100);
 
   const clampWidth = useCallback(
-    (v: number) =>
-      Math.min(product.max_width_mm, Math.max(product.min_width_mm, v)),
+    (value: number) => Math.min(product.max_width_mm, Math.max(product.min_width_mm, value)),
     [product]
   );
   const clampHeight = useCallback(
-    (v: number) =>
-      Math.min(product.max_height_mm, Math.max(product.min_height_mm, v)),
+    (value: number) => Math.min(product.max_height_mm, Math.max(product.min_height_mm, value)),
     [product]
   );
 
-  const handleOrientation = (newOri: string) => {
-    setOrientation(newOri);
-    if (newOri === "square") {
-      const sq = Math.min(widthMm, heightMm, product.max_width_mm, product.max_height_mm);
-      setWidthMm(sq);
-      setHeightMm(sq);
-    } else if (newOri === "landscape") {
-      if (heightMm > widthMm) {
-        setWidthMm(clampWidth(heightMm));
-        setHeightMm(clampHeight(widthMm));
-      }
-    } else if (newOri === "portrait") {
-      if (widthMm > heightMm) {
-        setWidthMm(clampWidth(heightMm));
-        setHeightMm(clampHeight(widthMm));
-      }
+  const handleOrientation = (nextOrientation: string) => {
+    setOrientation(nextOrientation);
+    if (nextOrientation === "square") {
+      const side = Math.min(widthMm, heightMm, product.max_width_mm, product.max_height_mm);
+      setWidthMm(clampWidth(side));
+      setHeightMm(clampHeight(side));
+    } else if (nextOrientation === "landscape" && heightMm > widthMm) {
+      setWidthMm(clampWidth(heightMm));
+      setHeightMm(clampHeight(widthMm));
+    } else if (nextOrientation === "portrait" && widthMm > heightMm) {
+      setWidthMm(clampWidth(heightMm));
+      setHeightMm(clampHeight(widthMm));
     }
   };
 
+  const designHref = `/design/${product.slug}?w=${widthMm}&h=${heightMm}&qty=${quantity}&mat=${materialId}`;
+
   return (
-    <TooltipProvider>
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* ── Left: Controls ── */}
-        <div className="space-y-6">
-          {/* Dimensions */}
-          <section className="space-y-4 rounded-lg border border-border bg-card p-5">
-            <h3 className="font-heading text-sm font-semibold uppercase tracking-wider">
-              Dimensions
-            </h3>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:grid-cols-[minmax(240px,0.72fr)_minmax(330px,1fr)_340px]">
+      <Card className="gap-0 overflow-hidden rounded-md border-0 bg-transparent py-0 shadow-none ring-0">
+        <ProductVisual divisionSlug={divisionSlug} className="rounded-sm" />
+        <CardContent className="gap-2 px-0 pt-5">
+          <h2 className="text-2xl font-semibold tracking-[-0.04em]">{product.name}</h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            {PRODUCT_COPY[product.slug] ?? product.description}
+          </p>
+          <p className="mt-2 border-t pt-3 text-sm text-muted-foreground">
+            Made to order <span aria-hidden="true">·</span> Usually ready in {divisionLeadTimeLabel ?? "a few business days"}
+          </p>
+        </CardContent>
+      </Card>
 
-            {/* Orientation pills */}
-            {product.orientations.length > 1 && (
-              <div className="flex gap-2">
-                {product.orientations.map((ori) => (
-                  <button
-                    key={ori}
-                    onClick={() => handleOrientation(ori)}
-                    className={`rounded-md border px-3 py-1 font-mono text-xs capitalize transition-colors ${
-                      orientation === ori
-                        ? "border-primary bg-primary text-white"
-                        : "border-border bg-background text-muted-foreground hover:border-primary/60"
-                    }`}
-                  >
-                    {ori}
-                  </button>
-                ))}
-              </div>
-            )}
+      <div className="space-y-7 rounded-md border bg-card p-5 sm:p-6">
+        <div className="border-b pb-4">
+          <h3 className="text-lg font-semibold">Make it yours</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Choose a size, material and quantity.</p>
+        </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <DimensionInput
-                label="Width (mm)"
-                value={widthMm}
-                min={product.min_width_mm}
-                max={product.max_width_mm}
-                onChange={(v) => setWidthMm(clampWidth(v))}
-              />
-              <DimensionInput
-                label="Height (mm)"
-                value={heightMm}
-                min={product.min_height_mm}
-                max={product.max_height_mm}
-                onChange={(v) => setHeightMm(clampHeight(v))}
-              />
+        <section aria-labelledby={`dimensions-title-${product.id}`} className="space-y-4">
+          <div>
+            <h3 id={`dimensions-title-${product.id}`} className="text-sm font-semibold">Size</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Enter the finished width and height.</p>
+          </div>
+
+          {product.orientations.length > 1 && (
+            <div className="flex flex-wrap gap-2" aria-label="Product orientation">
+              {product.orientations.map((option) => (
+                <Button
+                  key={option}
+                  type="button"
+                  size="sm"
+                  variant={orientation === option ? "secondary" : "outline"}
+                  aria-pressed={orientation === option}
+                  onClick={() => handleOrientation(option)}
+                  className="min-w-24 capitalize"
+                >
+                  {option}
+                </Button>
+              ))}
             </div>
-
-            <p className="font-mono text-xs text-muted-foreground">
-              Bounds: {product.min_width_mm}–{product.max_width_mm} mm ×{" "}
-              {product.min_height_mm}–{product.max_height_mm} mm · Bleed:{" "}
-              {product.bleed_mm} mm · DPI: {product.dpi}
-            </p>
-          </section>
-
-          {/* Material */}
-          {product.materials.length > 0 && (
-            <section className="space-y-3 rounded-lg border border-border bg-card p-5">
-              <h3 className="font-heading text-sm font-semibold uppercase tracking-wider">
-                Material
-              </h3>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {product.materials.map((mat) => (
-                  <button
-                    key={mat.id}
-                    onClick={() => setMaterialId(mat.id)}
-                    className={`flex flex-col items-start rounded-md border px-3 py-2.5 text-left transition-colors ${
-                      materialId === mat.id
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                  >
-                    <span className="text-sm font-medium">{mat.name}</span>
-                    <span className="mt-0.5 font-mono text-xs text-muted-foreground">
-                      {mat.finish}
-                      {mat.multiplier !== 1.0 && (
-                        <span className="ml-1 text-[var(--workshop)]">
-                          ×{mat.multiplier.toFixed(2)}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
           )}
 
-          {/* Quantity + Volume tiers */}
-          <section className="space-y-4 rounded-lg border border-border bg-card p-5">
-            <h3 className="font-heading text-sm font-semibold uppercase tracking-wider">
-              Quantity
-            </h3>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() =>
-                  setQuantity(Math.max(product.min_quantity, quantity - 1))
-                }
-                className="flex size-8 items-center justify-center rounded-md border border-border hover:border-primary/60"
-              >
-                <Minus className="size-3.5" />
-              </button>
-              <input
-                type="number"
-                value={quantity}
-                min={product.min_quantity}
-                onChange={(e) => {
-                  const v = parseInt(e.target.value, 10);
-                  if (!isNaN(v)) setQuantity(Math.max(product.min_quantity, v));
-                }}
-                className="w-24 rounded-md border border-border bg-background px-3 py-1.5 text-center font-mono text-sm focus:outline-none focus:ring-1 focus-visible:ring-ring"
-              />
-              <button
-                onClick={() => setQuantity(quantity + 1)}
-                className="flex size-8 items-center justify-center rounded-md border border-border hover:border-primary/60"
-              >
-                <Plus className="size-3.5" />
-              </button>
+          <div className="grid grid-cols-2 gap-3">
+            <DimensionInput idPrefix={`width-${product.id}`} label="Width" value={widthMm} min={product.min_width_mm} max={product.max_width_mm} unit="mm" onChange={(value) => setWidthMm(clampWidth(value))} />
+            <DimensionInput idPrefix={`height-${product.id}`} label="Height" value={heightMm} min={product.min_height_mm} max={product.max_height_mm} unit="mm" onChange={(value) => setHeightMm(clampHeight(value))} />
+          </div>
+        </section>
+
+        {product.materials.length > 0 && (
+          <section aria-labelledby={`material-title-${product.id}`} className="space-y-4 border-t pt-5">
+            <div>
+              <h3 id={`material-title-${product.id}`} className="text-sm font-semibold">Material and finish</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Choose how the finished piece should feel.</p>
             </div>
-
-            {/* Volume tier pills */}
-            {product.volume_tiers.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {product.volume_tiers.map((tier) => {
-                  const active = quantity >= tier.min_qty;
-                  return (
-                    <button
-                      key={tier.min_qty}
-                      onClick={() => setQuantity(tier.min_qty)}
-                      className={`rounded-full border px-3 py-0.5 font-mono text-xs transition-colors ${
-                        pricing.applicableDiscountPct === tier.discount_pct &&
-                        tier.discount_pct > 0
-                          ? "border-primary bg-primary text-white"
-                          : active && tier.discount_pct > 0
-                          ? "border-[var(--workshop)] text-[var(--workshop)]"
-                          : "border-border text-muted-foreground"
-                      }`}
-                    >
-                      {tier.min_qty}+
-                      {tier.discount_pct > 0 && ` → ${tier.discount_pct}% off`}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* ── Right: Price Summary ── */}
-        <div className="space-y-5">
-          <Card className="sticky top-6 border-primary/30 bg-card">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="font-heading text-base">
-                  Live Price
-                </CardTitle>
-                <Badge className="bg-primary font-mono text-[11px] text-white">
-                  <Zap className="mr-1 size-3" />
-                  {pricing.applicableDiscountPct > 0
-                    ? `${pricing.applicableDiscountPct}% off`
-                    : "No discount yet"}
-                </Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-3 font-mono text-sm">
-              {/* Breakdown rows */}
-              <div className="space-y-1.5 text-xs text-muted-foreground">
-                <div className="flex justify-between">
-                  <span>
-                    Area: {pricing.areaCm2.toFixed(2)} cm²
-                  </span>
-                  <span>
-                    Unit (ex-VAT): {formatGbp(pricing.unitPriceExVat)}
-                  </span>
-                </div>
-                {selectedMaterial && selectedMaterial.multiplier !== 1.0 && (
-                  <div className="flex justify-between">
-                    <span>Material: ×{selectedMaterial.multiplier.toFixed(2)}</span>
-                    <span>After material: {formatGbp(pricing.unitPriceAfterMaterial)}</span>
-                  </div>
-                )}
-                {pricing.applicableDiscountPct > 0 && (
-                  <div className="flex justify-between text-[var(--workshop)]">
-                    <span>Volume discount ({pricing.applicableDiscountPct}%)</span>
-                    <span>−{formatGbp(pricing.savingsVsFullPrice)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span>Setup fee</span>
-                  <span>{formatGbp(pricing.setupFee)}</span>
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal (ex-VAT)</span>
-                <span>{formatGbp(pricing.lineExVat)}</span>
-              </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>
-                  VAT ({vatRatePercent}% demo)
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="ml-1 inline size-3 cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      The {vatRatePercent}% VAT rate is a demo placeholder.
-                      Confirm product HSN rates and tax treatment before real
-                      orders.
-                    </TooltipContent>
-                  </Tooltip>
-                </span>
-                <span>{formatGbp(pricing.vatAmount)}</span>
-              </div>
-
-              <Separator />
-
-              <div className="flex items-baseline justify-between">
-                <span className="text-base font-bold text-foreground">
-                  Total (inc. VAT)
-                </span>
-                <span className="text-2xl font-bold text-primary">
-                  {formatGbp(pricing.lineIncVat)}
-                </span>
-              </div>
-
-              {pricing.savingsVsFullPrice > 0 && (
-                <p className="rounded-md bg-[var(--workshop)]/10 px-3 py-1.5 text-center text-xs text-[var(--workshop)]">
-                  You save {formatGbp(pricing.savingsVsFullPrice)} with volume pricing
-                </p>
-              )}
-
-              <Separator />
-
-              {/* CTAs */}
-              <div className="flex flex-col gap-2 pt-1">
+            <div className="grid gap-2 sm:grid-cols-2">
+              {product.materials.map((material) => (
                 <Button
-                  asChild
-                  className="w-full bg-primary font-heading text-white hover:bg-primary/90"
-                >
-                  <Link
-                    href={`/design/${product.slug}?w=${widthMm}&h=${heightMm}&qty=${quantity}&mat=${materialId}`}
-                  >
-                    Design in Browser
-                    <ArrowRight className="ml-2 size-4" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
+                  key={material.id}
+                  type="button"
                   variant="outline"
-                  className="w-full font-heading"
+                  aria-pressed={materialId === material.id}
+                  onClick={() => setMaterialId(material.id)}
+                  className={`h-auto min-h-16 flex-col items-start justify-center whitespace-normal rounded-sm px-3 py-3 text-left ${materialId === material.id ? "border-primary bg-secondary" : "hover:border-foreground/35"}`}
                 >
-                  <Link
-                    href={`/upload/${product.slug}?w=${widthMm}&h=${heightMm}&qty=${quantity}&mat=${materialId}`}
-                  >
-                    Upload Finished Artwork
-                  </Link>
+                  <span className="text-sm font-medium text-foreground">{material.name}</span>
+                  <span className="text-xs font-normal text-muted-foreground">{material.finish}</span>
                 </Button>
-              </div>
+              ))}
+            </div>
+          </section>
+        )}
 
-              <p className="text-center text-[11px] text-muted-foreground">
-                {divisionLeadTimeLabel ??
-                  `${product.dpi} DPI · ${product.bleed_mm}mm bleed`}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <section aria-labelledby={`quantity-title-${product.id}`} className="space-y-4 border-t pt-5">
+          <div>
+            <h3 id={`quantity-title-${product.id}`} className="text-sm font-semibold">Quantity</h3>
+            <p className="mt-1 text-sm text-muted-foreground">The total updates as you change the number.</p>
+          </div>
+          <div className="flex max-w-xs items-center gap-2">
+            <Button type="button" variant="outline" size="icon" aria-label="Reduce quantity" disabled={quantity <= product.min_quantity} onClick={() => setQuantity(Math.max(product.min_quantity, quantity - 1))}>
+              <Minus className="size-4" />
+            </Button>
+            <div className="min-w-0 flex-1">
+              <Label htmlFor={`quantity-${product.id}`} className="sr-only">Quantity</Label>
+              <Input
+                id={`quantity-${product.id}`}
+                type="number"
+                inputMode="numeric"
+                min={product.min_quantity}
+                value={quantity}
+                onChange={(event) => {
+                  const value = Number.parseInt(event.target.value, 10);
+                  if (Number.isFinite(value)) setQuantity(Math.max(product.min_quantity, value));
+                }}
+                className="text-center"
+              />
+            </div>
+            <Button type="button" variant="outline" size="icon" aria-label="Add one to quantity" onClick={() => setQuantity(quantity + 1)}>
+              <Plus className="size-4" />
+            </Button>
+          </div>
+          {product.volume_tiers.some((tier) => tier.discount_pct > 0) && (
+            <div className="max-w-sm border-t pt-3">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Order more and save</p>
+              <ul className="space-y-1.5 text-xs text-muted-foreground">
+                {product.volume_tiers.filter((tier) => tier.discount_pct > 0).map((tier) => (
+                  <li key={tier.min_qty} className={`flex justify-between gap-3 ${pricing.applicableDiscountPct === tier.discount_pct ? "font-semibold text-primary" : ""}`}>
+                    <span>{tier.min_qty} items or more</span>
+                    <span>{tier.discount_pct}% off</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
       </div>
-    </TooltipProvider>
+
+      <Card className="gap-0 rounded-md border border-foreground/15 bg-card py-0 lg:col-span-2 xl:sticky xl:top-24 xl:col-span-1">
+        <CardHeader className="border-b px-5 py-4">
+          <CardTitle className="text-base font-semibold">Order summary</CardTitle>
+          <p className="text-sm text-muted-foreground">{quantity} items, {widthMm} × {heightMm} mm</p>
+        </CardHeader>
+        <CardContent className="space-y-4 px-5 py-5">
+          <div className="flex items-end justify-between gap-3">
+            <span className="text-sm font-medium">Estimated total</span>
+            <span className="text-3xl font-semibold tracking-[-0.05em] text-primary">{formatGbp(pricing.lineIncVat)}</span>
+          </div>
+          <div className="space-y-2 text-sm">
+            <PriceRow label="Price per item" value={formatGbp(pricing.unitPriceExVat)} />
+            <PriceRow label="Setup" value={formatGbp(pricing.setupFee)} />
+            {pricing.applicableDiscountPct > 0 && (
+              <PriceRow label={`Quantity saving (${pricing.applicableDiscountPct}%)`} value={`-${formatGbp(pricing.savingsVsFullPrice)}`} />
+            )}
+            <PriceRow label="Subtotal" value={formatGbp(pricing.lineExVat)} />
+            <PriceRow label={`VAT (${vatRatePercent}%)`} value={formatGbp(pricing.vatAmount)} />
+          </div>
+          <Separator />
+          <p className="text-xs leading-5 text-muted-foreground">Estimate includes VAT. Final pricing is confirmed before payment.</p>
+          <Button asChild className="w-full">
+            <Link href={designHref}>Continue to artwork <ArrowRight className="ml-2 size-4" /></Link>
+          </Button>
+          <Button asChild variant="link" className="h-auto w-full py-0 text-muted-foreground">
+            <Link href="/#products">Back to all products</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
-/* ── Helper: Dimension input with inline stepper ── */
+function PriceRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 text-muted-foreground">
+      <span>{label}</span>
+      <span className="shrink-0 text-foreground">{value}</span>
+    </div>
+  );
+}
+
 function DimensionInput({
+  idPrefix,
   label,
   value,
   min,
   max,
+  unit,
   onChange,
 }: {
+  idPrefix: string;
   label: string;
   value: number;
   min: number;
   max: number;
-  onChange: (v: number) => void;
+  unit: string;
+  onChange: (value: number) => void;
 }) {
   return (
-    <div className="space-y-1.5">
-      <Label className="font-mono text-xs text-muted-foreground">{label}</Label>
-      <div className="flex items-center gap-1">
-        <button
-          onClick={() => onChange(value - 1)}
-          className="flex size-7 shrink-0 items-center justify-center rounded border border-border hover:border-primary/60"
-        >
-          <Minus className="size-3" />
-        </button>
-        <input
-          type="number"
-          value={value}
-          min={min}
-          max={max}
-          onChange={(e) => {
-            const v = parseInt(e.target.value, 10);
-            if (!isNaN(v)) onChange(v);
-          }}
-          className="w-full rounded border border-border bg-background px-2 py-1 text-center font-mono text-sm focus:outline-none focus:ring-1 focus-visible:ring-ring"
-        />
-        <button
-          onClick={() => onChange(value + 1)}
-          className="flex size-7 shrink-0 items-center justify-center rounded border border-border hover:border-primary/60"
-        >
-          <Plus className="size-3" />
-        </button>
-      </div>
-      <p className="font-mono text-[10px] text-muted-foreground">
-        {min}–{max} mm
-      </p>
+    <div className="space-y-2">
+      <Label htmlFor={idPrefix}>{label} ({unit})</Label>
+      <Input
+        id={idPrefix}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(event) => {
+          const next = Number.parseInt(event.target.value, 10);
+          if (Number.isFinite(next)) onChange(next);
+        }}
+      />
+      <p className="text-xs text-muted-foreground">{min} to {max} {unit}</p>
     </div>
   );
 }
