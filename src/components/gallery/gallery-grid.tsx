@@ -113,7 +113,7 @@ function GalleryCard({ item }: { item: GalleryItem }) {
 
   return (
     <Card className="group overflow-hidden border-border/80 bg-card transition-all hover:-translate-y-0.5 hover:shadow-md">
-      {/* Colour-block preview — replaced with real image if available */}
+      {/* Colour-block preview, replaced with a real image when available */}
       <div
         className="relative flex h-44 items-center justify-center overflow-hidden"
         style={{ background: palette.bg }}

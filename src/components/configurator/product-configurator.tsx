@@ -114,8 +114,8 @@ export function ProductConfigurator({
                     onClick={() => handleOrientation(ori)}
                     className={`rounded-md border px-3 py-1 font-mono text-xs capitalize transition-colors ${
                       orientation === ori
-                        ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                        : "border-border bg-background text-muted-foreground hover:border-[var(--brand)]/60"
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-background text-muted-foreground hover:border-primary/60"
                     }`}
                   >
                     {ori}
@@ -161,8 +161,8 @@ export function ProductConfigurator({
                     onClick={() => setMaterialId(mat.id)}
                     className={`flex flex-col items-start rounded-md border px-3 py-2.5 text-left transition-colors ${
                       materialId === mat.id
-                        ? "border-[var(--brand)] bg-[var(--brand)]/5"
-                        : "border-border hover:border-[var(--brand)]/50"
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:border-primary/50"
                     }`}
                   >
                     <span className="text-sm font-medium">{mat.name}</span>
@@ -190,7 +190,7 @@ export function ProductConfigurator({
                 onClick={() =>
                   setQuantity(Math.max(product.min_quantity, quantity - 1))
                 }
-                className="flex size-8 items-center justify-center rounded-md border border-border hover:border-[var(--brand)]/60"
+                className="flex size-8 items-center justify-center rounded-md border border-border hover:border-primary/60"
               >
                 <Minus className="size-3.5" />
               </button>
@@ -202,11 +202,11 @@ export function ProductConfigurator({
                   const v = parseInt(e.target.value, 10);
                   if (!isNaN(v)) setQuantity(Math.max(product.min_quantity, v));
                 }}
-                className="w-24 rounded-md border border-border bg-background px-3 py-1.5 text-center font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[var(--brand)]"
+                className="w-24 rounded-md border border-border bg-background px-3 py-1.5 text-center font-mono text-sm focus:outline-none focus:ring-1 focus-visible:ring-ring"
               />
               <button
                 onClick={() => setQuantity(quantity + 1)}
-                className="flex size-8 items-center justify-center rounded-md border border-border hover:border-[var(--brand)]/60"
+                className="flex size-8 items-center justify-center rounded-md border border-border hover:border-primary/60"
               >
                 <Plus className="size-3.5" />
               </button>
@@ -224,7 +224,7 @@ export function ProductConfigurator({
                       className={`rounded-full border px-3 py-0.5 font-mono text-xs transition-colors ${
                         pricing.applicableDiscountPct === tier.discount_pct &&
                         tier.discount_pct > 0
-                          ? "border-[var(--brand)] bg-[var(--brand)] text-white"
+                          ? "border-primary bg-primary text-white"
                           : active && tier.discount_pct > 0
                           ? "border-[var(--workshop)] text-[var(--workshop)]"
                           : "border-border text-muted-foreground"
@@ -242,13 +242,13 @@ export function ProductConfigurator({
 
         {/* ── Right: Price Summary ── */}
         <div className="space-y-5">
-          <Card className="sticky top-6 border-[var(--brand)]/30 bg-card">
+          <Card className="sticky top-6 border-primary/30 bg-card">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="font-heading text-base">
                   Live Price
                 </CardTitle>
-                <Badge className="bg-[var(--brand)] font-mono text-[11px] text-white">
+                <Badge className="bg-primary font-mono text-[11px] text-white">
                   <Zap className="mr-1 size-3" />
                   {pricing.applicableDiscountPct > 0
                     ? `${pricing.applicableDiscountPct}% off`
@@ -315,7 +315,7 @@ export function ProductConfigurator({
                 <span className="text-base font-bold text-foreground">
                   Total (inc. VAT)
                 </span>
-                <span className="text-2xl font-bold text-[var(--brand)]">
+                <span className="text-2xl font-bold text-primary">
                   {formatGbp(pricing.lineIncVat)}
                 </span>
               </div>
@@ -332,7 +332,7 @@ export function ProductConfigurator({
               <div className="flex flex-col gap-2 pt-1">
                 <Button
                   asChild
-                  className="w-full bg-[var(--brand)] font-heading text-white hover:bg-[var(--brand)]/90"
+                  className="w-full bg-primary font-heading text-white hover:bg-primary/90"
                 >
                   <Link
                     href={`/design/${product.slug}?w=${widthMm}&h=${heightMm}&qty=${quantity}&mat=${materialId}`}
@@ -386,7 +386,7 @@ function DimensionInput({
       <div className="flex items-center gap-1">
         <button
           onClick={() => onChange(value - 1)}
-          className="flex size-7 shrink-0 items-center justify-center rounded border border-border hover:border-[var(--brand)]/60"
+          className="flex size-7 shrink-0 items-center justify-center rounded border border-border hover:border-primary/60"
         >
           <Minus className="size-3" />
         </button>
@@ -399,11 +399,11 @@ function DimensionInput({
             const v = parseInt(e.target.value, 10);
             if (!isNaN(v)) onChange(v);
           }}
-          className="w-full rounded border border-border bg-background px-2 py-1 text-center font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[var(--brand)]"
+          className="w-full rounded border border-border bg-background px-2 py-1 text-center font-mono text-sm focus:outline-none focus:ring-1 focus-visible:ring-ring"
         />
         <button
           onClick={() => onChange(value + 1)}
-          className="flex size-7 shrink-0 items-center justify-center rounded border border-border hover:border-[var(--brand)]/60"
+          className="flex size-7 shrink-0 items-center justify-center rounded border border-border hover:border-primary/60"
         >
           <Plus className="size-3" />
         </button>

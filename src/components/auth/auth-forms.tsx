@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2, Lock } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
 import {
   signInAction,
   signUpAction,
@@ -42,21 +42,16 @@ export function LoginForm({
 
   return (
     <Card className="w-full max-w-md border-border/90 shadow-sm">
-      <CardHeader className="space-y-2">
-        <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-          <Lock className="size-3.5 text-[var(--brand)]" />
-          Account Access
-        </div>
-        <CardTitle className="font-heading text-2xl">Sign in to Digital Heroes</CardTitle>
+      <CardHeader className="space-y-2 px-7 pt-7 sm:px-8 sm:pt-8">
+        <CardTitle className="font-heading text-3xl tracking-tight">Welcome back</CardTitle>
         <CardDescription>
-          Customers manage designs, proofs, and reorders. Staff enter the
-          production pipeline.
+          Sign in to see your orders, saved designs and proofs.
         </CardDescription>
       </CardHeader>
 
       <form action={formAction}>
         <input type="hidden" name="redirectTo" value={redirectTo} />
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 px-7 sm:px-8">
           {errorText && (
             <Alert variant="destructive">
               <AlertCircle className="size-4" />
@@ -64,7 +59,7 @@ export function LoginForm({
             </Alert>
           )}
           <div className="space-y-2">
-            <Label htmlFor="email">Email Address</Label>
+            <Label htmlFor="email">Email address</Label>
             <Input
               id="email"
               name="email"
@@ -86,20 +81,20 @@ export function LoginForm({
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-4 pt-2">
+        <CardFooter className="flex flex-col gap-4 px-7 pb-7 pt-2 sm:px-8 sm:pb-8">
           <Button
             type="submit"
             disabled={isPending}
-            className="w-full bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90"
+            className="h-11 w-full"
           >
-            {isPending ? "Signing in..." : "Sign In"}
+            {isPending ? "Signing in..." : "Sign in"}
             <ArrowRight className="ml-2 size-4" />
           </Button>
           <p className="text-center text-xs text-muted-foreground">
             New print buyer?{" "}
             <Link
               href="/signup"
-              className="font-medium text-foreground underline underline-offset-4 hover:text-[var(--brand)]"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
             >
               Create a customer account
             </Link>
@@ -118,21 +113,18 @@ export function SignupForm() {
 
   return (
     <Card className="w-full max-w-md border-border/90 shadow-sm">
-      <CardHeader className="space-y-2">
-        <div className="font-mono text-xs uppercase tracking-wider text-[var(--brand)]">
-          New Customer Account
-        </div>
+      <CardHeader className="space-y-2 px-7 pt-7 sm:px-8 sm:pt-8">
         <CardTitle className="font-heading text-2xl">
-          Open a print account
+          Create your account
         </CardTitle>
         <CardDescription>
-          Save custom artwork, approve versioned proofs, and reorder past runs
-          in one click.
+          Keep your designs and orders together. Save artwork, review proofs and
+          reorder when you need more.
         </CardDescription>
       </CardHeader>
 
       <form action={formAction}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5 px-7 sm:px-8">
           {state.error && (
             <Alert variant="destructive">
               <AlertCircle className="size-4" />
@@ -146,7 +138,7 @@ export function SignupForm() {
             </Alert>
           )}
           <div className="space-y-2">
-            <Label htmlFor="fullName">Full Name</Label>
+            <Label htmlFor="fullName">Full name</Label>
             <Input
               id="fullName"
               name="fullName"
@@ -155,7 +147,7 @@ export function SignupForm() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="companyName">Studio / Club / Company (Optional)</Label>
+            <Label htmlFor="companyName">Business, studio or club <span className="text-muted-foreground">(optional)</span></Label>
             <Input
               id="companyName"
               name="companyName"
@@ -163,7 +155,7 @@ export function SignupForm() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="signup-email">Email Address</Label>
+            <Label htmlFor="signup-email">Email address</Label>
             <Input
               id="signup-email"
               name="email"
@@ -174,7 +166,7 @@ export function SignupForm() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="signup-password">Password (min 8 chars)</Label>
+            <Label htmlFor="signup-password">Password <span className="text-muted-foreground">(8 characters or more)</span></Label>
             <Input
               id="signup-password"
               name="password"
@@ -186,20 +178,20 @@ export function SignupForm() {
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-4 pt-2">
+        <CardFooter className="flex flex-col gap-4 px-7 pb-7 pt-2 sm:px-8 sm:pb-8">
           <Button
             type="submit"
             disabled={isPending}
-            className="w-full bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90"
+            className="h-11 w-full"
           >
-            {isPending ? "Creating account..." : "Create Account"}
+            {isPending ? "Creating account..." : "Create account"}
             <ArrowRight className="ml-2 size-4" />
           </Button>
           <p className="text-center text-xs text-muted-foreground">
             Already registered?{" "}
             <Link
               href="/login"
-              className="font-medium text-foreground underline underline-offset-4 hover:text-[var(--brand)]"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
             >
               Sign in here
             </Link>

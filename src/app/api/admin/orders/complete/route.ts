@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const { error } = await admin.from("orders").update({ pipeline_stage: "COMPLETED", updated_at: new Date().toISOString() }).eq("id", orderId).eq("payment_status", "paid");
   if (error) return Response.json({ error: "Could not mark the order complete." }, { status: 500 });
   try {
-    await sendOrderEmail({ orderId, event: "job_completed", subject: "Your Digital Heroes order is complete", message: "Your print job has been marked complete." });
+    await sendOrderEmail({ orderId, event: "job_completed", subject: "Your Print House Co. order is complete", message: "Your print order is complete." });
   } catch (mailError) {
     console.error("Completion email could not be logged", mailError);
   }

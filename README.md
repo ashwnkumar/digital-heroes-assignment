@@ -1,6 +1,6 @@
-# Digital Heroes
+# Print House Co.
 
-Digital Heroes is a Level 2 web-to-print assessment project. It provides a GBP storefront for six print divisions, a constrained browser designer, Stripe test checkout, customer proof review, and an admin production workflow.
+Print House Co. is a Level 2 web-to-print assessment project. It provides a GBP storefront for six print product families, a browser designer, Stripe test checkout, customer proof review, and an admin production workflow.
 
 ## Project status
 

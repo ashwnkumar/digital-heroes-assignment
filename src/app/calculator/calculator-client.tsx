@@ -138,18 +138,18 @@ export function CalculatorClient() {
       <div className="space-y-6">
         {/* Product picker */}
         <div className="space-y-2">
-          <Label className="font-mono text-xs text-muted-foreground uppercase tracking-wider">
-            Product Type
+          <Label className="text-sm font-medium text-foreground">
+            What are you printing?
           </Label>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {DIVISION_PRESETS.map((p, idx) => (
               <button
                 key={p.slug}
                 onClick={() => handlePreset(idx)}
-                className={`rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors ${
+                className={`min-h-12 rounded-sm border px-3 py-2 text-left text-sm font-medium transition-colors ${
                   presetIdx === idx
-                    ? "border-[var(--brand)] bg-[var(--brand)]/5 text-foreground"
-                    : "border-border text-muted-foreground hover:border-[var(--brand)]/50"
+                    ? "border-primary bg-primary/5 text-foreground"
+                    : "border-border text-muted-foreground hover:border-primary/50"
                 }`}
               >
                 {p.label}
@@ -160,7 +160,7 @@ export function CalculatorClient() {
 
         {/* Dimensions */}
         <div className="space-y-3 rounded-lg border border-border bg-card p-5">
-          <h3 className="font-heading text-sm font-semibold uppercase tracking-wider">
+          <h3 className="font-heading text-base font-semibold">
             Dimensions
           </h3>
           <div className="grid grid-cols-2 gap-4">
@@ -174,7 +174,7 @@ export function CalculatorClient() {
                   const v = parseInt(e.target.value, 10);
                   if (!isNaN(v) && v > 0) setWidthMm(v);
                 }}
-                className="w-full rounded-md border border-border bg-background px-3 py-1.5 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[var(--brand)]"
+                className="w-full rounded-md border border-border bg-background px-3 py-1.5 font-mono text-sm focus:outline-none focus:ring-1 focus-visible:ring-ring"
               />
             </div>
             <div className="space-y-1.5">
@@ -187,7 +187,7 @@ export function CalculatorClient() {
                   const v = parseInt(e.target.value, 10);
                   if (!isNaN(v) && v > 0) setHeightMm(v);
                 }}
-                className="w-full rounded-md border border-border bg-background px-3 py-1.5 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[var(--brand)]"
+                className="w-full rounded-md border border-border bg-background px-3 py-1.5 font-mono text-sm focus:outline-none focus:ring-1 focus-visible:ring-ring"
               />
             </div>
           </div>
@@ -195,7 +195,7 @@ export function CalculatorClient() {
 
         {/* Quantity */}
         <div className="space-y-3 rounded-lg border border-border bg-card p-5">
-          <h3 className="font-heading text-sm font-semibold uppercase tracking-wider">
+          <h3 className="font-heading text-base font-semibold">
             Quantity
           </h3>
           <input
@@ -206,18 +206,18 @@ export function CalculatorClient() {
               const v = parseInt(e.target.value, 10);
               if (!isNaN(v) && v >= 1) setQuantity(v);
             }}
-            className="w-full rounded-md border border-border bg-background px-3 py-1.5 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[var(--brand)]"
+            className="w-full rounded-md border border-border bg-background px-3 py-1.5 font-mono text-sm focus:outline-none focus:ring-1 focus-visible:ring-ring"
           />
           <div className="flex flex-wrap gap-2 pt-1">
             {preset.tiers.map((tier) => (
               <button
                 key={tier.min_qty}
                 onClick={() => setQuantity(tier.min_qty)}
-                className={`rounded-full border px-3 py-0.5 font-mono text-xs transition-colors ${
+                className={`rounded-sm border px-3 py-1.5 text-xs transition-colors ${
                   quantity >= tier.min_qty && tier.discount_pct > 0 &&
                   pricing.applicableDiscountPct === tier.discount_pct
-                    ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                    : "border-border text-muted-foreground hover:border-[var(--brand)]/50"
+                    ? "border-primary bg-primary text-white"
+                    : "border-border text-muted-foreground hover:border-primary/50"
                 }`}
               >
                 {tier.min_qty}+{tier.discount_pct > 0 && ` (${tier.discount_pct}% off)`}
@@ -229,13 +229,13 @@ export function CalculatorClient() {
 
       {/* Price output */}
       <div>
-        <Card className="sticky top-6 border-[var(--brand)]/30 bg-card">
+        <Card className="sticky top-6 border-primary/30 bg-card">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="font-heading text-base">
                 Instant Price Estimate
               </CardTitle>
-              <Badge className="bg-[var(--brand)] font-mono text-[11px] text-white">
+              <Badge className="bg-primary font-mono text-[11px] text-white">
                 <Zap className="mr-1 size-3" />
                 Live
               </Badge>
@@ -270,7 +270,7 @@ export function CalculatorClient() {
               <span>{formatGbp(pricing.lineExVat)}</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
-              <span>              VAT ({Math.round(DEFAULT_DEMO_VAT_RATE * 100)}% demo)</span>
+                <span>VAT ({Math.round(DEFAULT_DEMO_VAT_RATE * 100)}% estimate)</span>
               <span>{formatGbp(pricing.vatAmount)}</span>
             </div>
 
@@ -278,7 +278,7 @@ export function CalculatorClient() {
 
             <div className="flex items-baseline justify-between">
               <span className="text-base font-bold text-foreground">Total (inc. VAT)</span>
-              <span className="text-3xl font-bold text-[var(--brand)]">
+              <span className="text-3xl font-bold text-primary">
                 {formatGbp(pricing.lineIncVat)}
               </span>
             </div>
@@ -293,16 +293,16 @@ export function CalculatorClient() {
 
             <Button
               asChild
-              className="w-full bg-[var(--brand)] font-heading text-white hover:bg-[var(--brand)]/90"
+              className="w-full bg-primary font-heading text-white hover:bg-primary/90"
             >
               <Link href={`/configure/${preset.slug}`}>
                 Configure & Order
                 <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
-            <p className="text-center text-[11px] text-muted-foreground">
-              Demo GBP pricing with 20% placeholder VAT. Confirm applicable UK VAT
-              rates before real orders.
+              <p className="text-center text-xs leading-5 text-muted-foreground">
+              Prices are estimates and include assumed VAT. The final amount is
+              confirmed before payment.
             </p>
           </CardContent>
         </Card>

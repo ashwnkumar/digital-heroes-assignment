@@ -58,7 +58,7 @@ export function ProofReview({ proofs }: { proofs: CustomerProof[] }) {
     <Card key={proof.id} className="border-border/90 bg-card">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 font-heading text-base"><FileCheck2 className="size-4 text-[var(--brand)]" />{proof.productName || "Order proof"} · {proof.orderNumber}</CardTitle>
+          <CardTitle className="flex items-center gap-2 font-heading text-base"><FileCheck2 className="size-4 text-primary" />{proof.productName || "Order proof"} · {proof.orderNumber}</CardTitle>
           <Badge variant="outline" className="font-mono text-[10px]">v{proof.version} · {proof.status.replaceAll("_", " ")}</Badge>
         </div>
         <CardDescription>Issued {new Date(proof.createdAt).toLocaleDateString()}</CardDescription>

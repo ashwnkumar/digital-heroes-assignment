@@ -989,7 +989,7 @@ export function DesignerWorkspace({
               </div>
               <Label
                 htmlFor="designer-csv"
-                className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-sm hover:border-[var(--brand)]"
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-sm hover:border-primary"
               >
                 <Upload className="size-4" />
                 Choose CSV (up to 5 MB)
@@ -1091,7 +1091,7 @@ export function DesignerWorkspace({
               {authRequired && (
                 <Link
                   href={signInHref}
-                  className="font-medium text-foreground underline underline-offset-4 hover:text-[var(--brand)]"
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
                 >
                   Sign in
                 </Link>
@@ -1117,7 +1117,7 @@ export function DesignerWorkspace({
             </div>
             <Button
               type="button"
-              className="min-h-11 w-full bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90"
+              className="min-h-11 w-full bg-primary text-white hover:bg-primary/90"
               disabled={isSavingDesign || isUploadingArtwork}
               onClick={() => void saveDesign()}
             >

@@ -12,26 +12,23 @@ export default function CalculatorPage() {
 
       <main className="flex-1">
         {/* Header */}
-        <section className="border-b border-border bg-secondary/40 py-10">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="border-b bg-[#f7f7f4] py-12 sm:py-14">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
             <div className="flex items-center gap-3">
-              <Button asChild variant="ghost" size="sm" className="font-mono text-xs">
+              <Button asChild variant="ghost" size="sm">
                 <Link href="/">
                   <ArrowLeft className="mr-1 size-3.5" />
                   Home
                 </Link>
               </Button>
             </div>
-            <div className="mt-4">
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand)]">
-                Instant Price Calculator
-              </p>
-              <h1 className="mt-1 font-heading text-3xl font-bold sm:text-4xl">
+            <div className="mt-7">
+              <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">
                 What will it cost?
               </h1>
-              <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-                Enter your dimensions and quantity — volume discounts apply
-                automatically. No account required.
+              <p className="mt-3 max-w-lg text-base leading-7 text-muted-foreground">
+                Enter your size and quantity to see the price. Volume savings
+                apply automatically, with no account required.
               </p>
             </div>
           </div>

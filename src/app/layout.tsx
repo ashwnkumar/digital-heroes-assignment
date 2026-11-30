@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { DM_Sans, IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Geist } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
+import { cn } from "@/lib/utils";
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-});
-
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
 });
 
@@ -20,9 +16,9 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Digital Heroes | Custom Web-to-Print Platform",
+  title: "Print House Co. | Custom Print, Made Simple",
   description:
-    "Six print divisions under one roof: labels & stickers, race & event numbers, MTB boards, stamps, trophies, and laser-cut work.",
+    "Custom stickers, race numbers, awards and more. Made to order with thoughtful materials and a careful finish.",
 };
 
 export default function RootLayout({
@@ -33,7 +29,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${spaceGrotesk.variable} ${ibmPlexMono.variable} h-full`}
+      className={cn("h-full", geist.variable, ibmPlexMono.variable, "font-sans")}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}

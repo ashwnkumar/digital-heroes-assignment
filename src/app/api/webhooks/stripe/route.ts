@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     await sendOrderEmail({
       orderId,
       event: "order_confirmation",
-      subject: "Your Digital Heroes order is confirmed",
+      subject: "Your Print House Co. order is confirmed",
       message: "Your payment was received. We will prepare a proof for your review before production begins.",
     });
   } catch (emailError) {

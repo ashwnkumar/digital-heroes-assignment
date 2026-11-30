@@ -28,6 +28,6 @@ export async function POST(request: Request) {
     p_notes: notes,
   });
   if (error) return Response.json({ error: error.message }, { status: 409 });
-  void sendOrderEmail({ orderId: orderItem.order_id, event: "proof_update", subject: "A new proof is ready for review", message: "A revised proof has been issued. Sign in to your Digital Heroes account to review it." }).catch((mailError: unknown) => console.error("Proof email could not be logged", mailError));
+  void sendOrderEmail({ orderId: orderItem.order_id, event: "proof_update", subject: "A new proof is ready for review", message: "A revised proof is ready. Sign in to your Print House Co. account to review it." }).catch((mailError: unknown) => console.error("Proof email could not be logged", mailError));
   return Response.json({ success: true, proofId: proofId as string });
 }

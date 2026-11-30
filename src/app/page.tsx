@@ -1,334 +1,265 @@
-import { Suspense } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Award,
-  Bike,
-  CheckCircle2,
-  Cpu,
-  Hash,
-  Layers,
-  ShieldCheck,
-  Stamp,
-  Sticker,
-} from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { FALLBACK_DIVISIONS } from "@/lib/catalogue-fallback";
-import { hasSupabaseEnv } from "@/lib/supabase/env";
-import { createClient } from "@/lib/supabase/server";
-import type { Division } from "@/types/database";
+import { Card, CardContent } from "@/components/ui/card";
 
-const DIVISION_ICONS: Record<string, React.ReactNode> = {
-  "labels-stickers": <Sticker className="size-5 text-[var(--brand)]" />,
-  "race-event-numbers": <Hash className="size-5 text-[var(--brand)]" />,
-  "mtb-boards": <Bike className="size-5 text-[var(--brand)]" />,
-  stamps: <Stamp className="size-5 text-[var(--brand)]" />,
-  trophies: <Award className="size-5 text-[var(--brand)]" />,
-  "laser-cut-work": <Cpu className="size-5 text-[var(--brand)]" />,
-};
+const PRODUCTS = [
+  {
+    slug: "labels-stickers",
+    name: "Custom stickers",
+    detail: "For packaging, products and everyday essentials.",
+    kind: "sticker",
+    tone: "bg-[#e8eee9]",
+    mark: "FIELD\nNOTES",
+    note: "MATTE VINYL",
+  },
+  {
+    slug: "race-event-numbers",
+    name: "Race numbers",
+    detail: "Clear, durable numbers for race day and events.",
+    kind: "bib",
+    tone: "bg-[#f2ebe1]",
+    mark: "42",
+    note: "RACE SERIES",
+  },
+  {
+    slug: "mtb-boards",
+    name: "Bike number plates",
+    detail: "Tough plates made for the trail and the start line.",
+    kind: "plate",
+    tone: "bg-[#e9edf0]",
+    mark: "218",
+    note: "TRAIL CLUB",
+  },
+  {
+    slug: "stamps",
+    name: "Custom stamps",
+    detail: "A simple, personal finish for parcels and paper goods.",
+    kind: "stamp",
+    tone: "bg-[#f0e9df]",
+    mark: "YOUR\nMARK",
+    note: "WOOD HANDLE",
+  },
+  {
+    slug: "trophies",
+    name: "Awards & trophies",
+    detail: "Made-to-order awards for teams, events and milestones.",
+    kind: "award",
+    tone: "bg-[#eeeae0]",
+    mark: "1ST",
+    note: "CUSTOM AWARD",
+  },
+  {
+    slug: "laser-cut-work",
+    name: "Laser-cut pieces",
+    detail: "Signs, panels and details cut to the size you need.",
+    kind: "panel",
+    tone: "bg-[#e7e9e5]",
+    mark: "STUDIO\n08",
+    note: "CUT TO SIZE",
+  },
+] as const;
 
-const PIPELINE_STEPS = [
-  { code: "01", label: "QUOTE", detail: "Instant parameter pricing" },
-  { code: "02", label: "ORDER", detail: "Per-order Stripe capture" },
-  { code: "03", label: "ARTWORK", detail: "Constrained editor or upload" },
-  { code: "04", label: "PROOF", detail: "Versioned v1/v2 approval gate" },
-  { code: "05", label: "PRODUCTION", detail: "300 DPI PDF + CSV merge" },
-  { code: "06", label: "COMPLETED", detail: "Archived for 1-click reorder" },
+const SERVICE_POINTS = [
+  "Materials chosen for the job",
+  "Made to your size and quantity",
+  "Approve a proof before we print",
 ];
 
-async function DivisionsAndStatus() {
-  const configured = hasSupabaseEnv();
-  let divisions: Division[] = FALLBACK_DIVISIONS;
-  let dbConnected = false;
-
-  if (configured) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("divisions")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-
-      if (!error && data && data.length > 0) {
-        divisions = data as Division[];
-        dbConnected = true;
-      }
-    } catch {
-      // Fallback to local division specs until schema migration is applied
-    }
-  }
-
-  return (
-    <div className="space-y-8">
-      {!configured && (
-        <Alert className="border-[var(--brand)]/40 bg-card">
-          <ShieldCheck className="size-4 text-[var(--brand)]" />
-          <AlertTitle className="font-heading">
-            Phase 1 Environment Ready for Supabase Keys
-          </AlertTitle>
-          <AlertDescription className="text-xs sm:text-sm">
-            Copy <code className="font-mono">.env.example</code> to{" "}
-            <code className="font-mono">.env.local</code>, add your new
-            Supabase project credentials, and run{" "}
-            <code className="font-mono">
-              supabase/migrations/0001_initial_schema.sql
-            </code>{" "}
-            + <code className="font-mono">supabase/seed.sql</code> to enable live
-            auth &amp; database queries.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand)]">
-            01 · Product Hub
-          </p>
-          <h2 className="mt-1 font-heading text-2xl font-bold sm:text-3xl">
-            Six divisions. One parameter-driven engine.
-          </h2>
-        </div>
-        <Badge
-          variant="outline"
-          className="font-mono text-[11px] uppercase tracking-wider"
-        >
-          {dbConnected ? "Live Supabase Catalogue" : "Preview Catalogue Specs"}
-        </Badge>
-      </div>
-
-      {/* Equal-weight 6-tile product hub (PRD §12) */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {divisions.map((div, idx) => (
-          <Card
-            key={div.id}
-            className="group flex flex-col justify-between border-border/90 bg-card transition-all hover:-translate-y-0.5 hover:border-[var(--brand)]/60 hover:shadow-md"
-          >
-            <CardHeader className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex size-10 items-center justify-center rounded-md border border-border bg-secondary/70">
-                  {DIVISION_ICONS[div.slug] ?? (
-                    <Layers className="size-5 text-[var(--brand)]" />
-                  )}
-                </div>
-                <span className="font-mono text-xs text-muted-foreground">
-                  DIV 0{idx + 1}
-                </span>
-              </div>
-              <div>
-                <CardTitle className="font-heading text-lg">
-                  {div.name}
-                </CardTitle>
-                <CardDescription className="mt-1 font-mono text-xs text-[var(--workshop)]">
-                  {div.tagline}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {div.description}
-              </p>
-              <div className="flex items-center justify-between border-t border-border/70 pt-3 font-mono text-xs">
-                <span className="text-muted-foreground">
-                  Lead: {div.lead_time_label}
-                </span>
-                <Link
-                  href={`/configure/${div.slug}`}
-                  className="inline-flex items-center font-medium text-foreground group-hover:text-[var(--brand)]"
-                >
-                  Configure
-                  <ArrowRight className="ml-1 size-3.5 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
 
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="border-b border-border bg-[#14161a] text-[#f5f3ee]">
-          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-20">
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white/80">
-                <span className="size-2 rounded-full bg-[#d95d24]" />
-                Subscription-Free · Transactional Print Platform
-              </div>
-              <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-                Boutique-industrial print,{" "}
-                <span className="text-[#d95d24]">engineered to ship.</span>
-              </h1>
-              <p className="max-w-2xl text-base leading-relaxed text-white/75 sm:text-lg">
-                Configure dynamic dimensions, design inside locked printable
-                zones, approve versioned proofs, and trigger automated 300 DPI
-                print-ready outputs &amp; CSV variable-data merges.
-              </p>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Button
-                  asChild
-                  size="lg"
-                  className="bg-[#d95d24] text-white hover:bg-[#d95d24]/90"
-                >
-                  <Link href="#divisions">
-                    Explore 6 Divisions
-                    <ArrowRight className="ml-2 size-4" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="border-white/25 bg-transparent text-[#f5f3ee] hover:bg-white/10 hover:text-white"
-                >
-                  <Link href="/login">Customer &amp; Admin Sign In</Link>
-                </Button>
-              </div>
+        <section className="mx-auto grid w-full max-w-[1440px] items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:px-12 lg:py-24">
+          <div className="max-w-2xl">
+            <h1 className="max-w-xl text-5xl font-semibold leading-[1.02] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
+              Great ideas deserve great print.
+            </h1>
+            <p className="mt-7 max-w-lg text-lg leading-8 text-muted-foreground sm:text-xl">
+              From the first sticker on a new package to the awards at the finish
+              line, we make custom print for the things you care about.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <Button asChild size="lg" className="h-12 px-6">
+                <Link href="#products">
+                  Browse products <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+              <Link
+                href="/gallery"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary"
+              >
+                See examples
+              </Link>
             </div>
+            <p className="mt-8 text-sm text-muted-foreground">
+              One-off orders welcome. No subscription needed.
+            </p>
+          </div>
 
-            <div className="lg:col-span-5">
-              <div className="rounded-lg border border-white/15 bg-white/[0.04] p-5 font-mono text-xs">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3 text-white/60">
-                  <span>SPEC SHEET · ENGINE STATUS</span>
-                  <span className="text-[#d95d24]">PHASE 3 ONLINE</span>
-                </div>
-                <dl className="mt-4 space-y-3">
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-white/55">PRODUCT LOGIC</dt>
-                    <dd className="text-right text-white">
-                      Parameter-driven (No SKU bloat)
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-white/55">PROOF GATE</dt>
-                    <dd className="text-right text-white">
-                      v1/v2 Approval Lock Enforced
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-white/55">OUTPUT ENGINE</dt>
-                    <dd className="text-right text-white">
-                      Server PDF/PNG + CSV Row Merge
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-white/55">ACCOUNTING</dt>
-                    <dd className="text-right text-white">
-                      GBP Pricing + VAT Breakdown
-                    </dd>
-                  </div>
-                </dl>
+          <div
+            aria-label="Product photography placeholder showing custom print samples"
+            className="relative min-h-[330px] overflow-hidden rounded-lg bg-[#eef0eb] p-6 sm:min-h-[430px] sm:p-10"
+          >
+            <div className="absolute inset-0 opacity-50 [background-image:linear-gradient(to_right,#d7ddd6_1px,transparent_1px),linear-gradient(to_bottom,#d7ddd6_1px,transparent_1px)] [background-size:36px_36px]" />
+            <div className="relative mx-auto flex h-full min-h-[282px] max-w-xl items-center justify-center sm:min-h-[350px]">
+              <div className="absolute left-[8%] top-[17%] flex h-32 w-36 rotate-[-12deg] flex-col justify-between bg-white p-4 shadow-xl sm:left-[12%] sm:h-44 sm:w-48 sm:p-6">
+                <span className="text-[10px] font-semibold tracking-[0.18em] text-muted-foreground sm:text-xs">
+                  SMALL BATCH
+                </span>
+                <span className="text-2xl font-semibold leading-none tracking-[-0.06em] sm:text-4xl">
+                  made<br />well.
+                </span>
               </div>
+              <div className="absolute right-[8%] top-[10%] flex h-36 w-28 rotate-[9deg] flex-col items-center justify-center border-[10px] border-primary bg-[#dce7df] text-center shadow-xl sm:right-[12%] sm:h-48 sm:w-36 sm:border-[14px]">
+                <span className="mt-2 text-[8px] tracking-[0.14em] sm:text-[10px]">PRINT HOUSE CO.</span>
+              </div>
+              <div className="absolute bottom-[9%] left-[32%] flex h-24 w-40 rotate-[5deg] flex-col justify-between bg-[#d5dfd5] p-4 shadow-xl sm:bottom-[7%] sm:left-[34%] sm:h-32 sm:w-56 sm:p-5">
+                <span className="text-[9px] font-semibold tracking-[0.16em] sm:text-[10px]">A GOOD FINISH</span>
+                <span className="text-3xl font-semibold tracking-[-0.07em] sm:text-5xl">42</span>
+              </div>
+              <span className="absolute bottom-0 right-0 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                Product photography placeholder
+              </span>
             </div>
           </div>
         </section>
 
-        {/* 6-Division Product Hub */}
-        <section
-          id="divisions"
-          className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
-        >
-          <Suspense
-            fallback={
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-52 animate-pulse rounded-lg border bg-card"
-                  />
-                ))}
+        <section id="products" className="scroll-mt-24 border-y bg-[#f7f7f4]">
+          <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
+            <div className="mb-9 flex flex-wrap items-end justify-between gap-5">
+              <div>
+                <h2 className="text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+                  Find your next print.
+                </h2>
+                <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
+                  Choose a product to see sizes, materials and a clear price for
+                  your order.
+                </p>
               </div>
-            }
-          >
-            <DivisionsAndStatus />
-          </Suspense>
-        </section>
+              <Link
+                href="/gallery"
+                className="inline-flex min-h-10 items-center gap-2 text-sm font-medium hover:text-primary"
+              >
+                Browse recent work <ArrowRight className="size-4" />
+              </Link>
+            </div>
 
-        {/* Production Pipeline Overview */}
-        <section
-          id="pipeline"
-          className="border-y border-border bg-secondary/45 py-14"
-        >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand)]">
-              02 · Quote to Production
-            </p>
-            <h2 className="mt-1 font-heading text-2xl font-bold sm:text-3xl">
-              One pipeline, strict approval gates.
-            </h2>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-              {PIPELINE_STEPS.map((step) => (
-                <div
-                  key={step.code}
-                  className="rounded-md border border-border bg-card p-4"
+            <div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+              {PRODUCTS.map((product) => (
+                <Card
+                  key={product.slug}
+                  className="group gap-0 overflow-hidden rounded-md border-0 bg-transparent py-0 shadow-none ring-0"
                 >
-                  <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-                    <span>{step.code}</span>
-                    <CheckCircle2 className="size-3.5 text-[var(--workshop)]" />
-                  </div>
-                  <p className="mt-2 font-heading text-sm font-bold tracking-wide">
-                    {step.label}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {step.detail}
-                  </p>
-                </div>
+                  <ProductPlaceholder
+                    kind={product.kind}
+                    tone={product.tone}
+                    mark={product.mark}
+                    note={product.note}
+                  />
+                  <CardContent className="flex flex-row items-start justify-between gap-4 px-0 pt-4">
+                    <div className="space-y-1">
+                      <h3 className="text-lg font-semibold tracking-[-0.025em]">
+                        {product.name}
+                      </h3>
+                      <p className="max-w-sm text-sm leading-6 text-muted-foreground">
+                        {product.detail}
+                      </p>
+                      <p className="pt-2 text-xs text-muted-foreground">
+                        Choose a size and quantity for pricing
+                      </p>
+                    </div>
+                    <Button
+                      asChild
+                      size="icon"
+                      variant="outline"
+                      aria-label={`View ${product.name}`}
+                      className="mt-0.5 shrink-0 rounded-sm transition-colors group-hover:border-primary group-hover:text-primary"
+                    >
+                      <Link href={`/configure/${product.slug}`}>
+                        <ArrowRight className="size-4" />
+                      </Link>
+                    </Button>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Gallery & Calculator — Live in Phase 2 */}
-        <section
-          id="gallery"
-          className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
-        >
-          <div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-6 sm:flex-row sm:items-center">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                03 · Live Work Gallery &amp; Instant Price Calculator
-              </p>
-              <h3 className="mt-1 font-heading text-xl font-bold">
-                See real prints. Get an instant quote.
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Filterable gallery of real client work across all six divisions,
-                plus a live dimension-and-quantity price calculator.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button asChild className="bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90">
-                <Link href="/gallery">
-                  View Gallery
-                  <ArrowRight className="ml-2 size-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/calculator">Instant Calculator</Link>
-              </Button>
-            </div>
+        <section id="quality" className="mx-auto grid w-full max-w-[1440px] gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-20 lg:px-12">
+          <div>
+            <h2 className="max-w-md text-3xl font-semibold leading-tight tracking-[-0.045em] sm:text-4xl">
+              Made with care, from material to finish.
+            </h2>
+            <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground">
+              Choose a material and finish that suits your order, then review
+              your proof before we print.
+            </p>
           </div>
+          <ul className="divide-y border-y">
+            {SERVICE_POINTS.map((point) => (
+              <li key={point} className="flex items-center gap-4 py-5 text-base sm:text-lg">
+                <Check className="size-5 shrink-0 text-primary" />
+                {point}
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
 
       <SiteFooter />
+    </div>
+  );
+}
+
+function ProductPlaceholder({
+  kind,
+  tone,
+  mark,
+  note,
+}: {
+  kind: (typeof PRODUCTS)[number]["kind"];
+  tone: (typeof PRODUCTS)[number]["tone"];
+  mark: string;
+  note: string;
+}) {
+  const shapeClass = {
+    sticker: "size-44 rounded-full",
+    bib: "h-48 w-40 [clip-path:polygon(0_0,100%_0,88%_100%,12%_100%)]",
+    plate: "h-40 w-52 rounded-[28%_28%_18%_18%]",
+    stamp: "h-36 w-36 rounded-md",
+    award: "h-48 w-36 [clip-path:polygon(10%_0,90%_0,100%_76%,50%_100%,0_76%)]",
+    panel: "h-36 w-56 rounded-sm",
+  }[kind];
+
+  return (
+    <div className={`relative flex aspect-[1.35/1] items-center justify-center overflow-hidden ${tone}`}>
+      <div className="absolute inset-x-8 bottom-7 h-5 rounded-[50%] bg-black/10 blur-lg" />
+      <div className={`${shapeClass} relative flex rotate-[-3deg] flex-col items-center justify-center border border-black/10 bg-white text-center text-foreground shadow-[0_18px_30px_-18px_rgba(20,25,20,0.45)] transition-transform duration-300 group-hover:rotate-0 group-hover:scale-[1.03]`}>
+        {kind === "stamp" && (
+          <div className="absolute -top-10 h-16 w-10 rounded-t-full bg-[#a9825f] shadow-md sm:-top-14 sm:h-20 sm:w-12" />
+        )}
+        {kind === "panel" && (
+          <div className="absolute inset-3 border border-primary/30">
+            <span className="absolute left-1.5 top-1.5 size-1.5 rounded-full bg-primary" />
+            <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" />
+            <span className="absolute bottom-1.5 left-1.5 size-1.5 rounded-full bg-primary" />
+            <span className="absolute bottom-1.5 right-1.5 size-1.5 rounded-full bg-primary" />
+          </div>
+        )}
+        {kind === "award" && <span className="mb-1 text-3xl text-[#b29a59]">✦</span>}
+        <span className="relative whitespace-pre-line text-2xl font-semibold leading-none tracking-[-0.06em] sm:text-3xl">
+          {mark}
+        </span>
+        <span className="relative mt-3 text-[8px] font-semibold tracking-[0.17em] text-muted-foreground sm:text-[9px]">
+          {note}
+        </span>
+      </div>
     </div>
   );
 }

@@ -1,64 +1,51 @@
 import Link from "next/link";
 import { BrandLogo } from "./brand-logo";
 
+const PRODUCTS = [
+  ["Labels & stickers", "labels-stickers"],
+  ["Race numbers", "race-event-numbers"],
+  ["Bike number plates", "mtb-boards"],
+  ["Custom stamps", "stamps"],
+  ["Awards & trophies", "trophies"],
+  ["Laser-cut pieces", "laser-cut-work"],
+] as const;
+
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border bg-[#14161a] text-[#f5f3ee]">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
-            <BrandLogo dark />
-            <p className="text-xs leading-relaxed text-white/65">
-              Six print divisions under one roof. Parameter-driven sizing,
-              constrained in-browser proofing, and server-side production output.
+    <footer className="mt-auto border-t bg-[#f7f7f4]">
+      <div className="mx-auto max-w-[1440px] px-5 py-12 sm:px-8 lg:px-12">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="max-w-sm space-y-4">
+            <BrandLogo />
+            <p className="text-sm leading-6 text-muted-foreground">
+              Custom print for launches, events, teams and everyday business.
             </p>
           </div>
-          <div className="space-y-2 text-xs">
-            <p className="font-mono uppercase tracking-wider text-white/50">
-              Print Divisions
-            </p>
-            <ul className="space-y-1.5 text-white/80">
-              <li>Labels &amp; Stickers</li>
-              <li>Race &amp; Event Numbers</li>
-              <li>MTB Boards</li>
-              <li>Stamps, Trophies &amp; Laser-Cut</li>
+          <div className="space-y-3 text-sm">
+            <h2 className="font-semibold">Shop</h2>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-muted-foreground">
+              {PRODUCTS.map(([name, slug]) => (
+                <li key={slug}>
+                  <Link className="transition-colors hover:text-foreground" href={`/configure/${slug}`}>
+                    {name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
-          <div className="space-y-2 text-xs">
-            <p className="font-mono uppercase tracking-wider text-white/50">
-              Portals
-            </p>
-            <ul className="space-y-1.5 text-white/80">
-              <li>
-                <Link href="/dashboard" className="hover:text-[#d95d24]">
-                  Customer Dashboard
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-[#d95d24]">
-                  Production Console (Admin)
-                </Link>
-              </li>
-              <li>
-                <Link href="/login" className="hover:text-[#d95d24]">
-                  Sign In / Register
-                </Link>
-              </li>
+          <div className="space-y-3 text-sm">
+            <h2 className="font-semibold">Explore</h2>
+            <ul className="space-y-2 text-muted-foreground">
+              <li><Link className="transition-colors hover:text-foreground" href="/gallery">Recent work</Link></li>
+              <li><Link className="transition-colors hover:text-foreground" href="/calculator">Price calculator</Link></li>
+              <li><Link className="transition-colors hover:text-foreground" href="/login">Sign in</Link></li>
+              <li><Link className="transition-colors hover:text-foreground" href="/signup">Create an account</Link></li>
             </ul>
-          </div>
-          <div className="space-y-2 text-xs">
-            <p className="font-mono uppercase tracking-wider text-white/50">
-              Production Standard
-            </p>
-            <p className="font-mono text-[11px] text-white/70">
-              300-600 DPI · 3mm Bleed · Xero-Ready Ledger · Approval-Gated
-              Outputs
-            </p>
           </div>
         </div>
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-6 font-mono text-[11px] text-white/45 sm:flex-row sm:items-center">
-          <span>DIGITAL HEROES · BOUTIQUE INDUSTRIAL WEB-TO-PRINT</span>
-          <span>EDITION 2026</span>
+        <div className="mt-10 flex flex-col justify-between gap-2 border-t pt-5 text-xs text-muted-foreground sm:flex-row">
+          <span>Print House Co.</span>
+          <span>Made to order, with care.</span>
         </div>
       </div>
     </footer>

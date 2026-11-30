@@ -170,7 +170,7 @@ function PageFrame({
                 Browse products
               </Link>
             </Button>
-            <p className="mt-4 font-mono text-xs uppercase tracking-[0.20em] text-[var(--brand)]">
+            <p className="mt-4 font-mono text-xs uppercase tracking-[0.20em] text-primary">
               Artwork Designer
             </p>
             <h1 className="mt-1 font-heading text-3xl font-bold capitalize sm:text-4xl">

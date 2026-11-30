@@ -19,7 +19,7 @@ export async function GET(_request: Request, context: { params: Promise<{ orderI
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const ink = rgb(0.08, 0.09, 0.1); const muted = rgb(0.38, 0.4, 0.42); const accent = rgb(0.82, 0.28, 0.11);
   const draw = (text: string, x: number, y: number, size = 11, font = regular, color = ink) => page.drawText(text, { x, y, size, font, color, maxWidth: 500 });
-  draw("DIGITAL HEROES", 48, 782, 12, bold, accent); draw("VAT INVOICE / RECEIPT", 48, 744, 23, bold);
+  draw("PRINT HOUSE CO.", 48, 782, 12, bold, accent); draw("VAT INVOICE / RECEIPT", 48, 744, 23, bold);
   draw(`Invoice: ${order.order_number}`, 48, 713, 11, bold); draw(`Date: ${new Date(order.created_at).toLocaleDateString("en-GB")}`, 48, 695, 10, regular, muted); draw(`Payment status: ${order.payment_status}`, 48, 677, 10, regular, muted);
   draw("BILLED TO", 48, 635, 9, bold, muted); draw(profile?.company_name || profile?.full_name || profile?.email || user.email || "Customer", 48, 617, 11, bold); draw(profile?.email || user.email || "", 48, 599, 10, regular, muted);
   draw("ITEM", 48, 554, 9, bold, muted); draw("QTY", 380, 554, 9, bold, muted); draw("LINE TOTAL", 460, 554, 9, bold, muted);

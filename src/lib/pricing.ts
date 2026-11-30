@@ -124,7 +124,7 @@ export function calculatePrice(
     lineIncVat,
     savingsVsFullPrice,
     xeroLineItem: {
-      description: `Print job — ${widthMm}×${heightMm}mm × ${quantity}`,
+      description: `Print job: ${widthMm}×${heightMm}mm × ${quantity}`,
       quantity,
       unitAmount: unitPriceAfterDiscount,
       accountCode: xeroAccountCode,

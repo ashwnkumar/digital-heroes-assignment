@@ -4,31 +4,23 @@ export function BrandLogo({ dark = false }: { dark?: boolean }) {
   return (
     <Link
       href="/"
-      className="inline-flex items-center gap-2.5 group focus:outline-none"
+      aria-label="Print House Co. home"
+      className="group inline-flex shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
     >
-      <span
-        className={`flex size-8 items-center justify-center rounded-md border font-mono text-xs font-semibold tracking-tighter transition-colors ${
-          dark
-            ? "border-white/20 bg-white/5 text-[#f5f3ee] group-hover:border-[#d95d24]"
-            : "border-foreground/15 bg-primary text-primary-foreground group-hover:bg-[#d95d24]"
-        }`}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 256 256"
+        className={`size-10 shrink-0 text-primary`}
+        fill="none"
       >
-        DH
-      </span>
+        <path
+          d="M 256 156 C 256 211.228 211.228 256 156 256 L 0 256 L 0 100 C 0 44.772 44.772 0 100 0 L 256 0 Z M 106 16 C 56.294 16 16 56.294 16 106 L 16 150 C 16 199.706 56.294 240 106 240 L 150 240 C 199.706 240 240 199.706 240 150 L 240 106 C 240 56.294 199.706 16 150 16 Z"
+          fill="currentColor"
+        />
+      </svg>
       <span className="flex flex-col leading-none">
-        <span
-          className={`font-heading text-base font-bold tracking-tight ${
-            dark ? "text-[#f5f3ee]" : "text-foreground"
-          }`}
-        >
-          digital<span className="text-[#d95d24]">.</span> HEROES
-        </span>
-        <span
-          className={`font-mono text-[10px] uppercase tracking-[0.16em] ${
-            dark ? "text-white/55" : "text-muted-foreground"
-          }`}
-        >
-          Web-to-Print
+        <span className={`text-2xl font-semibold text-forground`}>
+          Print House Co.
         </span>
       </span>
     </Link>

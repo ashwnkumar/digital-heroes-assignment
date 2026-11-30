@@ -65,7 +65,7 @@ async function AdminContent() {
   const pendingProofs = proofs.filter((proof) => proof.status === "pending_review").length;
   const throughput = new Map<string, number>();
   for (const order of orders.filter((item) => item.pipeline_stage === "COMPLETED")) { const division = items.find((item) => item.order_id === order.id)?.division_slug ?? "unknown"; throughput.set(division, (throughput.get(division) ?? 0) + 1); }
-  const accounts = (profileRows ?? []).map((row) => { const item = row as { id: string; full_name: string | null; email: string; role: string }; return { id: item.id, name: item.full_name || "—", email: item.email, role: item.role }; });
+  const accounts = (profileRows ?? []).map((row) => { const item = row as { id: string; full_name: string | null; email: string; role: string }; return { id: item.id, name: item.full_name || "Not provided", email: item.email, role: item.role }; });
   const products = (productRows ?? []).map((row) => ({ id: row.id, name: row.name, active: row.is_active }));
   const templates = (templateRows ?? []).map((row) => ({ id: row.id, name: row.name, active: row.is_active }));
 

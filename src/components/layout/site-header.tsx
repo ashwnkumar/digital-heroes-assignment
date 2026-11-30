@@ -1,9 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Menu, ShieldCheck, User } from "lucide-react";
+import { Menu, ShieldCheck, UserRound } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
   SheetContent,
@@ -15,10 +14,9 @@ import { getCurrentUserProfile } from "@/lib/auth";
 import { signOutAction } from "@/app/actions/auth";
 
 const NAV_LINKS = [
-  { href: "/#divisions", label: "Divisions" },
-  { href: "/#pipeline", label: "Production Flow" },
-  { href: "/#gallery", label: "Work Gallery" },
-  { href: "/calculator", label: "Instant Calculator" },
+  { href: "/#products", label: "Shop" },
+  { href: "/gallery", label: "Our work" },
+  { href: "/#quality", label: "Our standards" },
 ];
 
 async function HeaderAuthActions() {
@@ -26,14 +24,9 @@ async function HeaderAuthActions() {
 
   if (!configured) {
     return (
-      <div className="flex items-center gap-2">
-        <Badge variant="outline" className="font-mono text-[11px] border-amber-600/40 text-amber-800 bg-amber-50">
-          Setup Pending
-        </Badge>
-        <Button asChild size="sm" className="bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90">
-          <Link href="/login">Sign In</Link>
-        </Button>
-      </div>
+      <Button asChild variant="ghost" size="sm">
+        <Link href="/login">Sign in</Link>
+      </Button>
     );
   }
 
@@ -41,14 +34,10 @@ async function HeaderAuthActions() {
     return (
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm">
-          <Link href="/login">Sign In</Link>
+          <Link href="/login">Sign in</Link>
         </Button>
-        <Button
-          asChild
-          size="sm"
-          className="bg-[var(--brand)] text-[var(--brand-foreground)] hover:bg-[var(--brand)]/90"
-        >
-          <Link href="/signup">Create Account</Link>
+        <Button asChild size="sm" className="px-4">
+          <Link href="/#products">Start an order</Link>
         </Button>
       </div>
     );
@@ -57,22 +46,22 @@ async function HeaderAuthActions() {
   return (
     <div className="flex items-center gap-2">
       {profile.role === "admin" && (
-        <Button asChild variant="outline" size="sm" className="font-mono text-xs">
+        <Button asChild variant="outline" size="sm">
           <Link href="/admin">
-            <ShieldCheck className="mr-1.5 size-3.5 text-[var(--workshop)]" />
-            Admin Console
+            <ShieldCheck className="mr-1.5 size-4" />
+            Production
           </Link>
         </Button>
       )}
       <Button asChild variant="secondary" size="sm">
         <Link href="/dashboard">
-          <User className="mr-1.5 size-3.5" />
-          Dashboard
+          <UserRound className="mr-1.5 size-4" />
+          My account
         </Link>
       </Button>
       <form action={signOutAction}>
         <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-          Sign Out
+          Sign out
         </Button>
       </form>
     </div>
@@ -81,70 +70,54 @@ async function HeaderAuthActions() {
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-8">
-          <BrandLogo />
-          <nav className="hidden md:flex items-center gap-6">
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
+        <BrandLogo />
 
-        <div className="hidden md:flex items-center gap-3">
-          <Suspense
-            fallback={
-              <div className="h-8 w-32 animate-pulse rounded-md bg-muted" />
-            }
-          >
+        <nav aria-label="Main navigation" className="hidden items-center gap-8 lg:flex">
+          {NAV_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-3 lg:flex">
+          <Suspense fallback={<div className="h-9 w-28 animate-pulse rounded-md bg-muted" />}>
             <HeaderAuthActions />
           </Suspense>
         </div>
 
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="outline" size="icon-sm" aria-label="Open menu">
+              <Button variant="outline" size="icon" aria-label="Open menu">
                 <Menu className="size-4" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-72 bg-background">
+            <SheetContent side="right" className="w-[min(88vw,360px)] bg-background">
               <SheetHeader>
-                <SheetTitle className="text-left font-heading">
-                  Navigation
-                </SheetTitle>
+                <SheetTitle className="text-left">Menu</SheetTitle>
               </SheetHeader>
-              <div className="mt-6 flex flex-col gap-4 px-2">
+              <nav aria-label="Mobile navigation" className="mt-6 flex flex-col px-4">
                 {NAV_LINKS.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="border-b border-border/60 pb-2 text-sm font-medium text-foreground"
+                    className="border-b py-4 text-base font-medium"
                   >
                     {item.label}
                   </Link>
                 ))}
-                <div className="pt-2 flex flex-col gap-2">
-                  <Button asChild variant="outline" className="w-full">
-                    <Link href="/login">Sign In</Link>
-                  </Button>
-                  <Button
-                    asChild
-                    className="w-full bg-[var(--brand)] text-[var(--brand-foreground)]"
-                  >
-                    <Link href="/signup">Create Account</Link>
-                  </Button>
-                  <Button asChild variant="secondary" className="w-full">
-                    <Link href="/dashboard">Customer Dashboard</Link>
-                  </Button>
-                </div>
+              </nav>
+              <div className="mt-6 px-4">
+                <Suspense fallback={<div className="h-10 animate-pulse rounded-md bg-muted" />}>
+                  <HeaderAuthActions />
+                </Suspense>
               </div>
             </SheetContent>
           </Sheet>

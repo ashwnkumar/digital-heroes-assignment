@@ -99,16 +99,15 @@ export default function GalleryPage() {
             </div>
             <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand)]">
+                <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
                   Live Work Gallery
                 </p>
                 <h1 className="mt-1 font-heading text-3xl font-bold sm:text-4xl">
                   Real prints. Real clients.
                 </h1>
                 <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-                  Every item in this gallery has been produced through the
-                  Digital Heroes platform — parameterised, proofed, and printed
-                  to 300 DPI.
+                  A selection of custom print made for teams, events and small
+                  businesses.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -155,10 +154,10 @@ export default function GalleryPage() {
             </p>
             <p className="max-w-md text-sm text-muted-foreground">
               Pick a division, set your dimensions, choose your material, and
-              get an instant price — no account required.
+              Get an instant price with no account required.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Button asChild className="bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90">
+              <Button asChild className="bg-primary text-white hover:bg-primary/90">
                 <Link href="/#divisions">
                   Browse Divisions
                   <ArrowRight className="ml-2 size-4" />

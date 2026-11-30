@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProductConfigurator } from "@/components/configurator/product-configurator";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
@@ -109,28 +108,24 @@ async function ConfiguratorContent({ divisionSlug }: { divisionSlug: string }) {
   return (
     <div className="space-y-8">
       {/* Division description */}
-      <div className="rounded-lg border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-mono text-xs text-muted-foreground">
-              {divisionData.tagline}
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              {divisionData.description}
-            </p>
-          </div>
-          <Badge variant="outline" className="font-mono text-xs">
-            Lead: {divisionData.lead_time_label}
-          </Badge>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+        <div className="max-w-2xl">
+          <p className="text-base font-medium text-foreground">{divisionData.tagline}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {divisionData.description}
+          </p>
         </div>
+        <p className="shrink-0 text-sm text-muted-foreground">
+          Usually ready in {divisionData.lead_time_label}
+        </p>
       </div>
 
       {/* One configurator per product */}
       {products.map((product) => (
-        <section key={product.id} className="space-y-4">
+        <section key={product.id} className="space-y-6 border-b pb-10 last:border-0">
           <div>
-            <h2 className="font-heading text-xl font-bold">{product.name}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight">{product.name}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
               {product.description}
             </p>
           </div>
@@ -152,26 +147,22 @@ async function ConfigurePageShell({ params }: PageProps) {
 
       <main className="flex-1">
         {/* Header */}
-        <section className="border-b border-border bg-secondary/40 py-10">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="border-b bg-[#f7f7f4] py-12 sm:py-14">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
             <div className="flex items-center gap-3">
-              <Button asChild variant="ghost" size="sm" className="font-mono text-xs">
-                <Link href="/#divisions">
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/#products">
                   <ArrowLeft className="mr-1 size-3.5" />
-                  All Divisions
+                  All products
                 </Link>
               </Button>
             </div>
-            <div className="mt-4">
-              <p className="font-mono text-xs uppercase tracking-[0.20em] text-[var(--brand)]">
-                Product Configurator
-              </p>
-              <h1 className="mt-1 font-heading text-3xl font-bold capitalize sm:text-4xl">
+            <div className="mt-7">
+              <h1 className="font-heading text-4xl font-semibold capitalize tracking-tight sm:text-5xl">
                 {divisionSlug.replace(/-/g, " ")}
               </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Set dimensions, orientation, material, and quantity — your
-                instant price updates live.
+              <p className="mt-3 max-w-xl text-base text-muted-foreground">
+                Choose the size, finish and quantity that suit your order.
               </p>
             </div>
           </div>

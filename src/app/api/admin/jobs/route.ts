@@ -26,6 +26,6 @@ export async function PATCH(request: Request) {
   }
   const { error } = await admin.from("orders").update({ pipeline_stage: data.pipelineStage, updated_at: new Date().toISOString() }).eq("id", data.orderId);
   if (error) return Response.json({ error: "Could not update the order stage." }, { status: 500 });
-  await sendOrderEmail({ orderId: data.orderId, event: "pipeline_update", dedupeKey: `${data.orderId}:stage:${data.pipelineStage}`, subject: `Your Digital Heroes order moved to ${data.pipelineStage}`, message: `Your order status is now ${data.pipelineStage.replaceAll("_", " ")}.` }).catch((mailError) => console.error("Pipeline notification could not be logged", mailError));
+  await sendOrderEmail({ orderId: data.orderId, event: "pipeline_update", dedupeKey: `${data.orderId}:stage:${data.pipelineStage}`, subject: `Your Print House Co. order update`, message: `Your order status is now ${data.pipelineStage.replaceAll("_", " ")}.` }).catch((mailError) => console.error("Pipeline notification could not be logged", mailError));
   return Response.json({ success: true });
 }
